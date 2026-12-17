@@ -1,0 +1,27 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: pft
+    container:
+      image: fedora:latest
+      options: --privileged
+    env:
+      CGO_ENABLED: "0"
+    steps:
+      - name: Install dependencies
+        run: dnf install -y nodejs git tar gzip ca-certificates
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Vet
+        run: go vet -tags wayland ./...
+      - name: Test
+        run: go test -tags wayland -count=1 ./...
+      - name: Build
+        run: go build -tags wayland -o xoboard .

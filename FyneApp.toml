@@ -1,0 +1,10 @@
+[Details]
+Icon = "internal/ui/icons/xo-badge.png"
+Name = "XOboard"
+ID = "tech.vates.xoboard"
+Version = "0.1.0"
+Build = 1
+
+[Source]
+Repo = "https://git.vates.tech/patrice.ferlet/xoboard"
+Dir = "."
