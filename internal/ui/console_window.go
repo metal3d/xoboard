@@ -56,7 +56,7 @@ func (a *App) openConsoleWindow(client *xo.Client, vmID, vmName string) {
 
 func (a *App) createConsoleWindow(key string, client *xo.Client, vmID, vmName string, notify bool) *consoleWindow {
 	win := a.fyneApp.NewWindow(trf("Console — %s", vmName))
-	win.SetIcon(xoBadge)
+	win.SetIcon(xoAppIcon)
 	panel := widgets.NewConsolePanel(client, vmID)
 	panel.SetOnWindow(nil)
 	win.SetContent(panel.Widget())

@@ -20,12 +20,13 @@ import (
 	fxsidebar "fyne.io/x/fyne/widget/sidebar"
 	"metal3d.org/autobus"
 
+	"github.com/metal3d/xoboard/internal/install"
 	"github.com/metal3d/xoboard/internal/ui/widgets"
 	"github.com/metal3d/xoboard/internal/xo"
 )
 
 const (
-	appID = "tech.vates.xoboard"
+	appID = install.AppID
 
 	prefDisableDesktopScale = "ui.disableDesktopScale"
 
@@ -170,7 +171,7 @@ func (a *App) Run(opts Options) {
 		log.Printf("cannot migrate preferences from %s: %v", previousAppID, err)
 	}
 	a.fyneApp = app.NewWithID(appID)
-	a.fyneApp.SetIcon(xoBadge)
+	a.fyneApp.SetIcon(xoAppIcon)
 	a.fyneApp.Lifecycle().SetOnStopped(a.cleanup)
 	a.loadClusterProfiles()
 	a.scaleDisabled = a.prefBool(prefDisableDesktopScale)
@@ -187,7 +188,7 @@ func (a *App) Run(opts Options) {
 	a.fyneApp.Settings().SetTheme(a.theme)
 
 	a.win = a.fyneApp.NewWindow("XOboard")
-	a.win.SetIcon(xoBadge)
+	a.win.SetIcon(xoAppIcon)
 	a.win.SetCloseIntercept(func() {
 		a.cleanup()
 		a.fyneApp.Quit()

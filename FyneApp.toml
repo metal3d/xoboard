@@ -1,5 +1,5 @@
 [Details]
-Icon = "internal/ui/icons/xo-badge.png"
+Icon = "internal/ui/icons/xo-app-icon.png"
 Name = "XOboard"
 ID = "tech.vates.xoboard"
 Version = "0.1.0"

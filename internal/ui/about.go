@@ -131,7 +131,7 @@ func (a *App) showAbout() {
 func newAboutContent(info aboutBuildInfo) *aboutContent {
 	content := &aboutContent{}
 
-	icon := widget.NewIcon(xoBadge)
+	icon := widget.NewIcon(xoAppIcon)
 	iconBox := container.NewGridWrap(fyne.NewSize(56, 56), icon)
 
 	content.name = widget.NewLabel(info.Name)

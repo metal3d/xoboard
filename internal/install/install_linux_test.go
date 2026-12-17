@@ -20,11 +20,14 @@ func TestDefaultLayout(t *testing.T) {
 	if want := filepath.Join(home, ".local", "bin", "xoboard"); layout.BinaryPath != want {
 		t.Errorf("BinaryPath = %q, want %q", layout.BinaryPath, want)
 	}
-	if want := filepath.Join(home, ".local", "share", "applications", "xoboard.desktop"); layout.DesktopPath != want {
+	if want := filepath.Join(home, ".local", "share", "applications", "tech.vates.xoboard.desktop"); layout.DesktopPath != want {
 		t.Errorf("DesktopPath = %q, want %q", layout.DesktopPath, want)
 	}
-	if want := filepath.Join(home, ".local", "share", "icons", "hicolor", "256x256", "apps", "xoboard.png"); layout.IconPath != want {
+	if want := filepath.Join(home, ".local", "share", "icons", "hicolor", "256x256", "apps", "tech.vates.xoboard.png"); layout.IconPath != want {
 		t.Errorf("IconPath = %q, want %q", layout.IconPath, want)
+	}
+	if want := filepath.Join(home, ".local", "share", "icons", "hicolor", "scalable", "apps", "tech.vates.xoboard.svg"); layout.ScalableIconPath != want {
+		t.Errorf("ScalableIconPath = %q, want %q", layout.ScalableIconPath, want)
 	}
 
 	data := t.TempDir()
@@ -33,7 +36,7 @@ func TestDefaultLayout(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultLayout() with XDG_DATA_HOME error = %v", err)
 	}
-	if want := filepath.Join(data, "applications", "xoboard.desktop"); layout.DesktopPath != want {
+	if want := filepath.Join(data, "applications", "tech.vates.xoboard.desktop"); layout.DesktopPath != want {
 		t.Errorf("DesktopPath with XDG_DATA_HOME = %q, want %q", layout.DesktopPath, want)
 	}
 }
@@ -84,6 +87,13 @@ func TestInstallAndUninstall(t *testing.T) {
 	if string(gotIcon) != string(icon) {
 		t.Fatalf("installed icon = %q", gotIcon)
 	}
+	svg, err := os.ReadFile(layout.ScalableIconPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(svg), `data:image/png;base64,`) || !strings.Contains(string(svg), `<svg`) {
+		t.Fatalf("scalable icon is not an embedded SVG image:\n%s", svg)
+	}
 	desktop, err := os.ReadFile(layout.DesktopPath)
 	if err != nil {
 		t.Fatal(err)
@@ -93,7 +103,7 @@ func TestInstallAndUninstall(t *testing.T) {
 		"Type=Application",
 		"Name=XOboard",
 		"Exec=" + layout.BinaryPath,
-		"Icon=xoboard",
+		"Icon=" + layout.IconPath,
 		managedMarker,
 	} {
 		if !strings.Contains(text, want) {
@@ -107,7 +117,7 @@ func TestInstallAndUninstall(t *testing.T) {
 	if Installed(layout) {
 		t.Fatal("Installed() = true after uninstall")
 	}
-	for _, path := range []string{layout.BinaryPath, layout.DesktopPath, layout.IconPath} {
+	for _, path := range []string{layout.BinaryPath, layout.DesktopPath, layout.IconPath, layout.ScalableIconPath} {
 		if _, err := os.Stat(path); !os.IsNotExist(err) {
 			t.Errorf("%s still exists after uninstall (err = %v)", path, err)
 		}
@@ -120,9 +130,10 @@ func TestInstallAndUninstall(t *testing.T) {
 func TestInstallValidation(t *testing.T) {
 	dir := t.TempDir()
 	valid := Layout{
-		BinaryPath:  filepath.Join(dir, "bin", "xoboard"),
-		DesktopPath: filepath.Join(dir, "applications", "xoboard.desktop"),
-		IconPath:    filepath.Join(dir, "icons", "xoboard.png"),
+		BinaryPath:       filepath.Join(dir, "bin", "xoboard"),
+		DesktopPath:      filepath.Join(dir, "applications", "tech.vates.xoboard.desktop"),
+		IconPath:         filepath.Join(dir, "icons", "tech.vates.xoboard.png"),
+		ScalableIconPath: filepath.Join(dir, "icons", "scalable", "tech.vates.xoboard.svg"),
 	}
 	exe := filepath.Join(t.TempDir(), "exe")
 	if err := os.WriteFile(exe, []byte("x"), 0o755); err != nil {
@@ -146,6 +157,57 @@ func TestInstallValidation(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestInstallAndUninstallRemoveLegacyFiles(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_DATA_HOME", "")
+	layout, err := DefaultLayout()
+	if err != nil {
+		t.Fatalf("DefaultLayout() error = %v", err)
+	}
+	legacyDesktop := filepath.Join(filepath.Dir(layout.DesktopPath), "xoboard.desktop")
+	legacyIcon := filepath.Join(filepath.Dir(layout.IconPath), "xoboard.png")
+	legacySVG := filepath.Join(filepath.Dir(layout.ScalableIconPath), "xoboard.svg")
+	writeLegacy := func() {
+		for path, content := range map[string]string{
+			legacyDesktop: "[Desktop Entry]\nName=XOboard\n" + managedMarker + "\n",
+			legacyIcon:    "old-icon",
+			legacySVG:     "<svg/>",
+		} {
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	assertLegacyRemoved := func() {
+		t.Helper()
+		for _, path := range []string{legacyDesktop, legacyIcon, legacySVG} {
+			if _, err := os.Stat(path); !os.IsNotExist(err) {
+				t.Errorf("legacy file %s still exists after cleanup (err = %v)", path, err)
+			}
+		}
+	}
+
+	writeLegacy()
+	src := filepath.Join(t.TempDir(), "xoboard")
+	if err := os.WriteFile(src, []byte("binary"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := Install(layout, src, []byte("icon")); err != nil {
+		t.Fatalf("Install() error = %v", err)
+	}
+	assertLegacyRemoved()
+
+	writeLegacy()
+	if err := Uninstall(layout); err != nil {
+		t.Fatalf("Uninstall() error = %v", err)
+	}
+	assertLegacyRemoved()
 }
 
 func TestDesktopExecQuoting(t *testing.T) {

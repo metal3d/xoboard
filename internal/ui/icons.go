@@ -10,10 +10,11 @@ import (
 //go:embed icons/*.svg icons/*.png
 var iconFS embed.FS
 
-// xoBadge is the official Xen Orchestra product badge from the Vates brand
-// resources. It is the only project mark: window/app icon, sidebar and About
-// dialog all use it rather than a separate custom logo.
-var xoBadge = fyne.NewStaticResource("xo-badge.png", mustReadIcon("icons/xo-badge.png"))
+// xoAppIcon is the square application icon derived from the official Xen
+// Orchestra badge. It is used for the window/app icon and the per-user
+// desktop entry and installer.
+var xoAppIconData = mustReadIcon("icons/xo-app-icon.png")
+var xoAppIcon = fyne.NewStaticResource("xo-app-icon.png", xoAppIconData)
 
 func mustReadIcon(name string) []byte {
 	data, err := iconFS.ReadFile(name)

@@ -3,6 +3,7 @@
 package install
 
 import (
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
@@ -13,8 +14,9 @@ import (
 )
 
 const (
-	desktopFileName = "xoboard.desktop"
-	iconFileName    = "xoboard.png"
+	desktopFileName = AppID + ".desktop"
+	iconFileName    = AppID + ".png"
+	scalableName    = AppID + ".svg"
 	managedMarker   = "X-XOboard-Managed=true"
 )
 
@@ -33,9 +35,10 @@ func DefaultLayout() (Layout, error) {
 		dataHome = filepath.Join(home, ".local", "share")
 	}
 	return Layout{
-		BinaryPath:  filepath.Join(home, ".local", "bin", "xoboard"),
-		DesktopPath: filepath.Join(dataHome, "applications", desktopFileName),
-		IconPath:    filepath.Join(dataHome, "icons", "hicolor", "256x256", "apps", iconFileName),
+		BinaryPath:       filepath.Join(home, ".local", "bin", "xoboard"),
+		DesktopPath:      filepath.Join(dataHome, "applications", desktopFileName),
+		IconPath:         filepath.Join(dataHome, "icons", "hicolor", "256x256", "apps", iconFileName),
+		ScalableIconPath: filepath.Join(dataHome, "icons", "hicolor", "scalable", "apps", scalableName),
 	}, nil
 }
 
@@ -80,7 +83,14 @@ func Install(layout Layout, executable string, icon []byte) error {
 	if err := writeFileAtomic(layout.IconPath, icon, 0o644); err != nil {
 		return err
 	}
-	return writeFileAtomic(layout.DesktopPath, []byte(desktopEntry(layout)), 0o644)
+	if err := writeFileAtomic(layout.ScalableIconPath, scalableSVG(icon), 0o644); err != nil {
+		return err
+	}
+	if err := writeFileAtomic(layout.DesktopPath, []byte(desktopEntry(layout)), 0o644); err != nil {
+		return err
+	}
+	removeLegacyInstall(layout)
+	return nil
 }
 
 // Uninstall removes the executable, icon and desktop entry. Missing files are
@@ -90,12 +100,24 @@ func Uninstall(layout Layout) error {
 		return errors.New("invalid installation layout")
 	}
 	var errs []error
-	for _, path := range []string{layout.DesktopPath, layout.IconPath, layout.BinaryPath} {
+	for _, path := range []string{layout.DesktopPath, layout.IconPath, layout.ScalableIconPath, layout.BinaryPath} {
 		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			errs = append(errs, err)
 		}
 	}
+	removeLegacyInstall(layout)
 	return errors.Join(errs...)
+}
+
+func removeLegacyInstall(layout Layout) {
+	legacyDesktop := filepath.Join(filepath.Dir(layout.DesktopPath), "xoboard.desktop")
+	data, err := os.ReadFile(legacyDesktop)
+	if err != nil || !strings.Contains(string(data), managedMarker) {
+		return
+	}
+	_ = os.Remove(legacyDesktop)
+	_ = os.Remove(filepath.Join(filepath.Dir(layout.IconPath), "xoboard.png"))
+	_ = os.Remove(filepath.Join(filepath.Dir(layout.ScalableIconPath), "xoboard.svg"))
 }
 
 func desktopEntry(layout Layout) string {
@@ -105,13 +127,22 @@ Name=XOboard
 GenericName=Xen Orchestra viewer
 Comment=Read-only desktop viewer for Xen Orchestra
 Exec=%s
-Icon=xoboard
+Icon=%s
 Terminal=false
 Categories=System;Monitor;
 Keywords=xen;orchestra;xcp-ng;virtualization;vms;
 StartupNotify=true
 %s
-`, desktopExec(layout.BinaryPath), managedMarker)
+`, desktopExec(layout.BinaryPath), layout.IconPath, managedMarker)
+}
+
+func scalableSVG(png []byte) []byte {
+	encoded := base64.StdEncoding.EncodeToString(png)
+	return []byte(`<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="256" height="256" viewBox="0 0 256 256">
+  <image width="256" height="256" xlink:href="data:image/png;base64,` + encoded + `"/>
+</svg>
+`)
 }
 
 func desktopExec(path string) string {

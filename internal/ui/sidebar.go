@@ -73,7 +73,7 @@ func appVersion() string {
 }
 
 func newSidebarHeader() fyne.CanvasObject {
-	logo := widget.NewIcon(xoBadge)
+	logo := widget.NewIcon(xoAppIcon)
 	logoWrap := container.NewGridWrap(fyne.NewSize(42, 36), logo)
 
 	name := widget.NewLabel("XOboard")
