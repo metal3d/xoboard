@@ -25,7 +25,7 @@ type sidebar struct {
 	assistantColor fyne.ThemeColorName
 }
 
-func newSidebar(onSelect func(key string), onConnect, onAbout func()) *sidebar {
+func newSidebar(onSelect func(key string), onConnect, onAbout, onInstall func()) *sidebar {
 	s := &sidebar{
 		rows:     map[string]*widgets.NavRow{},
 		onSelect: onSelect,
@@ -34,6 +34,8 @@ func newSidebar(onSelect func(key string), onConnect, onAbout func()) *sidebar {
 
 	connect := widgets.NewNavRow(tr("Connection…"), theme.AccountIcon(), onConnect)
 	s.rows["connection"] = connect
+	installRow := widgets.NewNavRow(tr("Installation…"), theme.DownloadIcon(), onInstall)
+	s.rows["install"] = installRow
 	about := widgets.NewNavRow(tr("About…"), theme.InfoIcon(), onAbout)
 	s.rows["about"] = about
 	readonly := mutedLabel(tr("Read-only · no actions"))
@@ -41,6 +43,7 @@ func newSidebar(onSelect func(key string), onConnect, onAbout func()) *sidebar {
 	s.footer = container.NewVBox(
 		widgets.Hairline(),
 		container.New(layout.NewCustomPaddedLayout(4, 2, 8, 8), connect),
+		container.New(layout.NewCustomPaddedLayout(0, 2, 8, 8), installRow),
 		container.New(layout.NewCustomPaddedLayout(0, 6, 8, 8), about),
 		container.New(layout.NewCustomPaddedLayout(0, 10, 8, 8), readonly),
 	)

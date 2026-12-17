@@ -179,6 +179,12 @@ tag matches `FyneApp.toml`, runs the tests, builds `dist/`, generates release
 notes with git-cliff (`cliff.toml`) and attaches the binaries and
 `SHA256SUMS` to the GitHub release.
 
+When a local or downloaded binary starts and XOboard is not installed for the
+current user, it offers to install itself to `~/.local/bin/xoboard` with a
+desktop entry and icon under `~/.local/share`. The **Installation…** row in the
+sidebar footer shows the current state and can install or uninstall the
+per-user copy (Linux).
+
 ## Connect
 
 Open **Settings** from the top-bar gear button or use **Connection…** at the

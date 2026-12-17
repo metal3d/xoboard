@@ -126,6 +126,8 @@ type App struct {
 	consoleWindows map[string]*consoleWindow
 
 	connectDraft connectDraft
+
+	installOffered bool
 }
 
 type connectDraft struct {
@@ -234,6 +236,9 @@ func (a *App) Run(opts Options) {
 		a.tickStarted = true
 		go a.tickLoop()
 	}
+	if a.screenshotPath == "" {
+		a.scheduleInstallOffer(0)
+	}
 
 	a.win.ShowAndRun()
 }
@@ -267,7 +272,7 @@ func (a *App) buildUI() {
 		OnRefresh:  func() { a.loadInventory(false) },
 		OnSettings: a.showSettings,
 	})
-	a.sidebar = newSidebar(a.selectView, func() { a.showConnectDialog("") }, a.showAbout)
+	a.sidebar = newSidebar(a.selectView, func() { a.showConnectDialog("") }, a.showAbout, a.showInstallationDialog)
 	a.list = widgets.NewResourceList(a.openRow, func() { a.loadInventory(false) })
 	a.inspector = newInspector(a.closeInspector, a.openObjectByID, a.openConsoleWindow, a.hasConsoleWindow, a.toggleDockWide)
 	a.overview = newOverview(a.navigateTo, func() { a.loadInventory(false) })
