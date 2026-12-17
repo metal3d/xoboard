@@ -150,7 +150,7 @@ func newAboutContent(info aboutBuildInfo) *aboutContent {
 
 	fyneSection := aboutSection(
 		tr("Built with Fyne"),
-		tr("XOboard is built with Fyne, the Go toolkit for native desktop applications. Many thanks to the Fyne project."),
+		tr("XOboard is built with Fyne, the open-source cross-platform Go GUI toolkit for desktop, mobile and web applications. Many thanks to the Fyne project."),
 		tr("Fyne project (fyne.io)"), fyneURL,
 	)
 	content.fyneLink = fyneSection.link

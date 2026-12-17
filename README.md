@@ -330,8 +330,9 @@ and captures stay stable on any desktop locale. The synthetic inventory in
 
 ## Credits and thanks
 
-- **[Fyne](https://fyne.io)** — the Go toolkit for native desktop applications.
-  Many thanks to the Fyne project and to the [fyne-x](https://github.com/fyne-io/fyne-x)
+- **[Fyne](https://fyne.io)** — the open-source cross-platform Go GUI toolkit
+  for desktop, mobile and web applications. Many thanks to the Fyne project
+  and to the [fyne-x](https://github.com/fyne-io/fyne-x)
   widgets for charts, sidebar and responsive layouts.
 - **Experimental Fyne branch** — XOboard uses metal3d's experimental Fyne branch
   for Wayland client-side decorations (CSD) and the no-cgo build (purego GL and
