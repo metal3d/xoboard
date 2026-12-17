@@ -86,11 +86,7 @@ func Install(layout Layout, executable string, icon []byte) error {
 	if err := writeFileAtomic(layout.ScalableIconPath, scalableSVG(icon), 0o644); err != nil {
 		return err
 	}
-	if err := writeFileAtomic(layout.DesktopPath, []byte(desktopEntry(layout)), 0o644); err != nil {
-		return err
-	}
-	removeLegacyInstall(layout)
-	return nil
+	return writeFileAtomic(layout.DesktopPath, []byte(desktopEntry(layout)), 0o644)
 }
 
 // Uninstall removes the executable, icon and desktop entry. Missing files are
@@ -105,19 +101,7 @@ func Uninstall(layout Layout) error {
 			errs = append(errs, err)
 		}
 	}
-	removeLegacyInstall(layout)
 	return errors.Join(errs...)
-}
-
-func removeLegacyInstall(layout Layout) {
-	legacyDesktop := filepath.Join(filepath.Dir(layout.DesktopPath), "xoboard.desktop")
-	data, err := os.ReadFile(legacyDesktop)
-	if err != nil || !strings.Contains(string(data), managedMarker) {
-		return
-	}
-	_ = os.Remove(legacyDesktop)
-	_ = os.Remove(filepath.Join(filepath.Dir(layout.IconPath), "xoboard.png"))
-	_ = os.Remove(filepath.Join(filepath.Dir(layout.ScalableIconPath), "xoboard.svg"))
 }
 
 func desktopEntry(layout Layout) string {

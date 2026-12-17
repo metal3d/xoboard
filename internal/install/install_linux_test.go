@@ -159,57 +159,6 @@ func TestInstallValidation(t *testing.T) {
 	}
 }
 
-func TestInstallAndUninstallRemoveLegacyFiles(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_DATA_HOME", "")
-	layout, err := DefaultLayout()
-	if err != nil {
-		t.Fatalf("DefaultLayout() error = %v", err)
-	}
-	legacyDesktop := filepath.Join(filepath.Dir(layout.DesktopPath), "xoboard.desktop")
-	legacyIcon := filepath.Join(filepath.Dir(layout.IconPath), "xoboard.png")
-	legacySVG := filepath.Join(filepath.Dir(layout.ScalableIconPath), "xoboard.svg")
-	writeLegacy := func() {
-		for path, content := range map[string]string{
-			legacyDesktop: "[Desktop Entry]\nName=XOboard\n" + managedMarker + "\n",
-			legacyIcon:    "old-icon",
-			legacySVG:     "<svg/>",
-		} {
-			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
-	assertLegacyRemoved := func() {
-		t.Helper()
-		for _, path := range []string{legacyDesktop, legacyIcon, legacySVG} {
-			if _, err := os.Stat(path); !os.IsNotExist(err) {
-				t.Errorf("legacy file %s still exists after cleanup (err = %v)", path, err)
-			}
-		}
-	}
-
-	writeLegacy()
-	src := filepath.Join(t.TempDir(), "xoboard")
-	if err := os.WriteFile(src, []byte("binary"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := Install(layout, src, []byte("icon")); err != nil {
-		t.Fatalf("Install() error = %v", err)
-	}
-	assertLegacyRemoved()
-
-	writeLegacy()
-	if err := Uninstall(layout); err != nil {
-		t.Fatalf("Uninstall() error = %v", err)
-	}
-	assertLegacyRemoved()
-}
-
 func TestDesktopExecQuoting(t *testing.T) {
 	tests := []struct {
 		name string
