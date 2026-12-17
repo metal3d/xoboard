@@ -18,7 +18,7 @@ being validated; write mode is planned next.
 
 ![Status](https://img.shields.io/badge/status-work%20in%20progress-orange)
 
-Source repository: [git.vates.tech/patrice.ferlet/xoboard](https://git.vates.tech/patrice.ferlet/xoboard)
+Source repository: [github.com/metal3d/xoboard](https://github.com/metal3d/xoboard)
 
 ## Screenshots
 
@@ -153,6 +153,13 @@ On an X11-only system, build without the Wayland tag:
 make build TAGS=
 ```
 
+`make release` builds the two release binaries into `dist/` without the Fyne
+CLI: `XOboard-<version>-linux-amd64` (built with `CGO_ENABLED=0`) and
+`XOboard-<version>-windows-amd64.exe` (GUI executable with icon, manifest and
+version resource embedded), plus `SHA256SUMS`. Use `make package-linux` or
+`make package-windows` for one target, and override `ARCH=arm64` or `DIST=...`
+when needed.
+
 The repository replaces Fyne with the metal3d forks and snapshots used by
 Matelot (see `go.mod`). `fyne.io/fyne/v2` points at the experimental no-cgo
 branch (purego GL and GLFW), and `fyne.io/x/fyne` at the matching integration
@@ -162,7 +169,15 @@ theme fixes XOboard relies on.
 Version information in the sidebar and **About** dialog comes from Go build
 info (`runtime/debug.ReadBuildInfo`); no linker flags are needed. Local builds
 show a compact `dev <commit>` in the sidebar (and the full Go pseudo-version in
-**About**), while tagged builds show the module version.
+**About**), while tagged builds show the module version. `FyneApp.toml` is also
+embedded in the executable, so Fyne reports the declared application name,
+ID, version and build even when the binary runs outside the source tree.
+
+To publish a release, update `Version` and `Build` in `FyneApp.toml`, commit,
+then push a matching tag such as `v0.1.0`. The release workflow checks that the
+tag matches `FyneApp.toml`, runs the tests, builds `dist/`, generates release
+notes with git-cliff (`cliff.toml`) and attaches the binaries and
+`SHA256SUMS` to the GitHub release.
 
 ## Connect
 
@@ -246,12 +261,16 @@ optional API key) use the `assistant.*` preference keys.
 
 ```
 main.go
-internal/i18n     embedded translation catalog loaded into Fyne's lang bundle
-internal/xo       official XO Go SDK v2 client, models, inventory, tables, snapshot, SSE watcher, RFB console
-internal/ai       assistant provider clients (Ollama, OpenAI-compatible), agent loop, token budget, reasoning filter
-internal/ui       shell, dock, overview, inspector, assistant, settings, About, VM preview, quick jump
+metadata.go        embeds FyneApp.toml metadata for plain `go build` binaries
+tools/package      release binary builder (Linux ELF, Windows PE resources)
+internal/appmeta   FyneApp.toml parser
+internal/i18n      embedded translation catalog loaded into Fyne's lang bundle
+internal/xo        official XO Go SDK v2 client, models, inventory, tables, snapshot, SSE watcher, RFB console
+internal/ai        assistant provider clients (Ollama, OpenAI-compatible), agent loop, token budget, reasoning filter
+internal/ui        shell, dock, overview, inspector, assistant, settings, About, VM preview, quick jump
 internal/ui/widgets  top bar, status bar, console panel, filter, completion select, resource list/table, cards, KPI, meter, JSON view
-docs              screenshots and design notes
+docs               screenshots and design notes
+.github/workflows  tests and tag release automation
 ```
 
 The XO access layer has no Fyne widget dependency (it uses `internal/i18n` for
@@ -281,7 +300,7 @@ sync event every 15 seconds and the status bar says `polling · 15s`.
 make test
 ```
 
-Gitea Actions runs `go vet`, the test suite and a build in `.gitea/workflows/tests.yml` on the local `pft` runner label, inside a `fedora:latest` container with `CGO_ENABLED=0`.
+GitHub Actions runs `go vet`, the test suite and a build in `.github/workflows/tests.yml` with `CGO_ENABLED=0`. Tag pushes run `.github/workflows/release.yml`, which builds the Linux and Windows binaries, creates the git-cliff release notes and publishes the GitHub release.
 
 The live integration tests are opt-in, built behind the `live` tag and pinned to
 one explicitly named VM. They never pick a random running VM and are not

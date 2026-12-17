@@ -1,0 +1,76 @@
+name: Release
+
+# Publishing a v* tag builds the static Linux binary and the GUI Windows
+# executable, generates the release notes with git-cliff, and attaches the
+# binaries plus SHA256SUMS to the GitHub release.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions: {}
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Validate release tag
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^Version = "\(.*\)"/\1/p' FyneApp.toml)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match FyneApp.toml Version $version (expected v$version)" >&2
+            exit 1
+          fi
+
+      - name: Vet
+        env:
+          CGO_ENABLED: "0"
+        run: go vet -tags wayland ./...
+
+      - name: Test
+        env:
+          CGO_ENABLED: "0"
+        run: go test -tags wayland -count=1 ./...
+
+      - name: Build release binaries
+        run: make release
+
+      - name: Generate release notes
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: --latest --strip all --output RELEASE.md
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          flags=()
+          if [[ "$TAG" == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$TAG" "${flags[@]}" \
+            --verify-tag \
+            --title "XOboard $TAG" \
+            --notes-file RELEASE.md \
+            dist/XOboard-*-linux-amd64 \
+            dist/XOboard-*-windows-amd64.exe \
+            dist/SHA256SUMS

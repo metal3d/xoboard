@@ -1,3 +1,5 @@
 /xoboard
+/dist/
 *.test
 *.out
+/xoboard_windows_*.syso
