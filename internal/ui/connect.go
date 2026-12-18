@@ -402,7 +402,7 @@ func (a *App) showSettingsAt(initialTab string) {
 			Password: cfg.Password,
 			Insecure: cfg.Insecure,
 			Remember: rememberToken,
-			Mode:     mode.Selected,
+			Mode:     selectedAuthMode(),
 		}
 		if cfg.Server == "" {
 			a.showSettingsDialog(tr("Enter the Xen Orchestra server URL."))

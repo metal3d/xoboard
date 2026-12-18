@@ -1,28 +1,29 @@
 # Xen Orchestra API notes
 
 XOboard targets the public REST API under `/rest/v0` and the XAPI statistics
-endpoints through the official Xen Orchestra Go SDK v2 client
+endpoints through the official Xen Orchestra Go SDK
 (`github.com/vatesfr/xenorchestra-go-sdk v1.24.0`, packages `pkg/config`,
-`pkg/apierror` and `v2/client`). This document records the exact surface used,
-so a future XO version can be checked quickly.
+`pkg/apierror`, `v2/client` and `client`). This document records the exact
+surface used, so a future XO version can be checked quickly.
 
 ## Authentication
 
-Two mutually exclusive methods are supported by the SDK client:
+Two mutually exclusive methods are supported by the client:
 
 - a token in the `authenticationToken` cookie;
-- a username and password exchanged with `POST /auth/login` for an
-  `authenticationToken` cookie, which the SDK reuses on the following requests.
+- a username and password exchanged through the official SDK's v1 JSON-RPC
+  login: the SDK opens `/api/` over WebSocket, calls `session.signIn` and
+  creates a REST token with `token.create`. The resulting token is sent as the
+  `authenticationToken` cookie on the following REST requests.
 
-The token is preferred. Sending both is a `400` on the XO side, so the client
-validates the configuration before connecting.
+The SDK v2 client's own `/auth/login` endpoint is not exposed by current XO 5
+servers, so password connections use the official SDK's WebSocket login before
+handing the token to the v2 REST client. The explicit token is preferred.
+Sending both is a `400` on the XO side, so XOboard validates the configuration
+before connecting.
 
 ```sh
 curl -b authenticationToken=… https://xo.example.org/rest/v0/vms
-curl -X POST https://xo.example.org/auth/login \
-     -H 'Content-Type: application/json' \
-     -d '{"username":"admin@example.org","password":"…"}' -c cookies.txt
-curl -b cookies.txt https://xo.example.org/rest/v0/vms
 ```
 
 `GET /rest/v0/users/me` validates the credentials and returns the current
@@ -163,8 +164,8 @@ XOboard implements an interactive RFB 3.8 client over that proxy:
 The REST token cookie is named `authenticationToken`; the console proxy uses
 `token`. Both carry the same token value, but a request must use the matching
 name. XOboard reads the token held by the SDK client (supplied directly, or
-obtained by the SDK through `POST /auth/login`) and sends it as `token` on the
-console WebSocket.
+obtained by the SDK's WebSocket login for username/password connections) and
+sends it as `token` on the console WebSocket.
 
 The console forwards keyboard and mouse input like the XO web console. XOboard
 still sends no XO lifecycle action: host-level operations remain read-only.

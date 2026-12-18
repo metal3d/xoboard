@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/metal3d/xoboard/internal/i18n"
+	sdkv1 "github.com/vatesfr/xenorchestra-go-sdk/client"
 	sdkconfig "github.com/vatesfr/xenorchestra-go-sdk/pkg/config"
 	sdkclient "github.com/vatesfr/xenorchestra-go-sdk/v2/client"
 )
@@ -79,11 +80,20 @@ func NewClient(cfg Config) (*Client, error) {
 	if timeout <= 0 {
 		timeout = 30 * time.Second
 	}
+	sdkToken := cfg.Token
+	if sdkToken == "" {
+		// XO 5 removed the SDK v2 /auth/login endpoint. Log in through the
+		// official SDK's JSON-RPC session and create a REST token, then let
+		// the v2 REST client use that token like any explicit token.
+		token, err := loginWithPassword(base.String(), cfg.Username, cfg.Password, cfg.Insecure)
+		if err != nil {
+			return nil, fmt.Errorf("failed to authenticate: %w", err)
+		}
+		sdkToken = token
+	}
 	sdkCfg, err := sdkconfig.NewWithValues(&sdkconfig.Config{
 		Url:                base.String(),
-		Token:              cfg.Token,
-		Username:           cfg.Username,
-		Password:           cfg.Password,
+		Token:              sdkToken,
 		InsecureSkipVerify: cfg.Insecure,
 		ClientTimeout:      timeout,
 	})
@@ -95,6 +105,55 @@ func NewClient(cfg Config) (*Client, error) {
 		return nil, err
 	}
 	return &Client{rest: rest, cfg: cfg}, nil
+}
+
+func loginWithPassword(server, username, password string, insecure bool) (string, error) {
+	wsURL, err := websocketURL(server)
+	if err != nil {
+		return "", err
+	}
+	sdkClient, err := sdkv1.NewClient(sdkv1.Config{
+		Url:                wsURL,
+		Username:           username,
+		Password:           password,
+		InsecureSkipVerify: insecure,
+	})
+	if err != nil {
+		return "", err
+	}
+	defer sdkClient.Close()
+
+	client, ok := sdkClient.(*sdkv1.Client)
+	if !ok {
+		return "", errors.New("unexpected Xen Orchestra SDK client type")
+	}
+	var token string
+	if err := client.Call("token.create", map[string]interface{}{}, &token); err != nil {
+		return "", err
+	}
+	if strings.TrimSpace(token) == "" {
+		return "", errors.New("the Xen Orchestra SDK returned an empty authentication token")
+	}
+	return token, nil
+}
+
+func websocketURL(server string) (string, error) {
+	u, err := url.Parse(server)
+	if err != nil {
+		return "", err
+	}
+	switch u.Scheme {
+	case "https":
+		u.Scheme = "wss"
+	case "http":
+		u.Scheme = "ws"
+	default:
+		return "", fmt.Errorf("unsupported scheme %q", u.Scheme)
+	}
+	u.Path = strings.TrimSuffix(u.Path, "/")
+	u.RawQuery = ""
+	u.Fragment = ""
+	return u.String(), nil
 }
 
 // fetch decodes one REST resource through the official SDK typed GET helper.

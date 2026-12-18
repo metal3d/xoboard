@@ -209,8 +209,9 @@ xo-cli create-token xo.example.org admin@example.org
 ```
 
 The token is sent as the `authenticationToken` cookie, exactly like the XO web
-interface. Username/password is exchanged by the SDK for a token through
-`POST /auth/login`. XOboard never sends both.
+interface. Username/password is exchanged by the official SDK's WebSocket
+login (`session.signIn` then `token.create`), and the resulting token is reused
+on REST requests. XOboard never sends both.
 
 ### Startup options
 

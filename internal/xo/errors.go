@@ -74,6 +74,10 @@ func FriendlyError(err error) string {
 	if strings.Contains(err.Error(), "no such host") {
 		return i18n.T("Unknown host. Check the server URL.")
 	}
+	lower := strings.ToLower(err.Error())
+	if strings.Contains(lower, "invalid credentials") || strings.Contains(lower, "too fast authentication tries") {
+		return i18n.T("Authentication refused. Check the token or credentials.")
+	}
 	return err.Error()
 }
 

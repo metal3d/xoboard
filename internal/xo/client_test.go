@@ -7,9 +7,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/gorilla/websocket"
 	"github.com/vatesfr/xenorchestra-go-sdk/pkg/apierror"
 )
 
@@ -62,28 +64,75 @@ func TestClientSendsTokenCookie(t *testing.T) {
 }
 
 func TestClientPasswordLogin(t *testing.T) {
-	var loginUsername, loginPassword string
-	var gotCookie string
+	var (
+		mu            sync.Mutex
+		loginEmail    string
+		loginPassword string
+		tokenCalls    int
+		restCookie    string
+	)
+	upgrader := websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/auth/login":
-			if r.Method != http.MethodPost {
-				t.Errorf("login method = %s, want POST", r.Method)
+		case "/api/":
+			conn, err := upgrader.Upgrade(w, r, nil)
+			if err != nil {
+				return
 			}
-			var payload map[string]string
-			if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-				t.Errorf("decode login: %v", err)
+			defer conn.Close()
+			for {
+				_, data, err := conn.ReadMessage()
+				if err != nil {
+					return
+				}
+				var req struct {
+					ID     json.RawMessage `json:"id"`
+					Method string          `json:"method"`
+					Params map[string]any  `json:"params"`
+				}
+				if err := json.Unmarshal(data, &req); err != nil {
+					return
+				}
+				var result any
+				switch req.Method {
+				case "session.signIn":
+					mu.Lock()
+					loginEmail, _ = req.Params["email"].(string)
+					loginPassword, _ = req.Params["password"].(string)
+					mu.Unlock()
+					result = map[string]any{"id": "user-1"}
+				case "token.create":
+					mu.Lock()
+					tokenCalls++
+					call := tokenCalls
+					mu.Unlock()
+					if call == 1 {
+						result = "sdk-internal-token"
+					} else {
+						result = "rest-token"
+					}
+				case "token.delete":
+					result = nil
+				default:
+					result = nil
+				}
+				response, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": req.ID, "result": result})
+				if err != nil {
+					return
+				}
+				if err := conn.WriteMessage(websocket.TextMessage, response); err != nil {
+					return
+				}
 			}
-			loginUsername, loginPassword = payload["username"], payload["password"]
-			http.SetCookie(w, &http.Cookie{Name: "authenticationToken", Value: "session-token", Path: "/"})
-			w.WriteHeader(http.StatusOK)
 		case "/rest/v0/users/me":
-			if r.Header.Get("Authorization") != "" {
-				t.Errorf("unexpected Basic Authorization header")
+			cookie, err := r.Cookie("authenticationToken")
+			if err != nil || cookie.Value != "rest-token" {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
 			}
-			if cookie, err := r.Cookie("authenticationToken"); err == nil {
-				gotCookie = cookie.Value
-			}
+			mu.Lock()
+			restCookie = cookie.Value
+			mu.Unlock()
 			writeJSON(t, w, map[string]any{"id": "u1", "name": "admin"})
 		default:
 			http.NotFound(w, r)
@@ -91,18 +140,61 @@ func TestClientPasswordLogin(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, err := NewClient(Config{Server: server.URL, Username: "me", Password: "pw"})
+	client, err := NewClient(Config{Server: server.URL, Username: "me@example.org", Password: "pw"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := client.Me(context.Background()); err != nil {
+	user, err := client.Me(context.Background())
+	if err != nil {
 		t.Fatal(err)
 	}
-	if loginUsername != "me" || loginPassword != "pw" {
-		t.Fatalf("login credentials = %q/%q", loginUsername, loginPassword)
+	mu.Lock()
+	gotEmail, gotPassword, calls, gotCookie := loginEmail, loginPassword, tokenCalls, restCookie
+	mu.Unlock()
+	if gotEmail != "me@example.org" || gotPassword != "pw" {
+		t.Fatalf("SDK login credentials = %q/%q", gotEmail, gotPassword)
 	}
-	if gotCookie != "session-token" {
-		t.Fatalf("session cookie = %q, want session-token", gotCookie)
+	if calls != 2 {
+		t.Fatalf("token.create calls = %d, want 2 (SDK session + REST token)", calls)
+	}
+	if gotCookie != "rest-token" {
+		t.Fatalf("REST cookie = %q, want rest-token", gotCookie)
+	}
+	if user.Name != "admin" {
+		t.Fatalf("user = %+v", user)
+	}
+	if cfg := client.Config(); cfg.Token != "" || cfg.Username != "me@example.org" {
+		t.Fatalf("Config() = %+v, want password mode without derived token", cfg)
+	}
+}
+
+func TestWebsocketURL(t *testing.T) {
+	tests := []struct {
+		name    string
+		server  string
+		want    string
+		wantErr bool
+	}{
+		{name: "https", server: "https://xo.example.org/", want: "wss://xo.example.org"},
+		{name: "http with path", server: "http://10.0.0.1:8080/xo/", want: "ws://10.0.0.1:8080/xo"},
+		{name: "bad scheme", server: "ftp://xo.example.org", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := websocketURL(tt.server)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatal("websocketURL() error = nil, want an error")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("websocketURL() error = %v", err)
+			}
+			if got != tt.want {
+				t.Fatalf("websocketURL() = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
 
@@ -264,6 +356,9 @@ func TestAPIErrorIsFriendly(t *testing.T) {
 	}
 	if IsUnsupported(errors.New("network")) {
 		t.Fatal("network error is not unsupported")
+	}
+	if got := FriendlyError(errors.New("invalid credentials")); !strings.Contains(got, "Authentication refused") {
+		t.Fatalf("FriendlyError(invalid credentials) = %q", got)
 	}
 	unprocessable := apierror.NewFromResponse(
 		http.MethodGet, "https://xo.example.org/rest/v0/vms/vm-1/stats",

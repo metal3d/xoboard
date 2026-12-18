@@ -70,13 +70,13 @@ inspector. `Client.Inventory` calls it automatically.
 
 This experimental milestone is read-only; write mode is planned next. `Client`
 currently exposes no host mutation helper. Resource reads are `GET` requests
-through the SDK client. The non-read exchanges are the SDK's `/auth/login` for
-username/password (which only obtains a session token), the SSE subscription
-requests (`POST /events/:id/subscriptions`) which do not change infrastructure
-state, and the console WebSocket carrying RFB framebuffer requests and guest
-input. None of them starts, stops, reboots, migrates, snapshots or deletes a VM
-or host yet. Future write operations must go through the same SDK client and
-require explicit operator confirmation.
+through the SDK client. The non-read exchanges are the SDK's WebSocket login
+(`session.signIn` and `token.create` for username/password connections), the
+SSE subscription requests (`POST /events/:id/subscriptions`) which do not
+change infrastructure state, and the console WebSocket carrying RFB framebuffer
+requests and guest input. None of them starts, stops, reboots, migrates,
+snapshots or deletes a VM or host yet. Future write operations must go through
+the same SDK client and require explicit operator confirmation.
 
 ## The UI layer
 
@@ -206,7 +206,7 @@ pointer buttons so nothing sticks in the guest.
 
 The console proxy uses the `token` cookie, not the REST `authenticationToken`
 cookie, with the same token value. XOboard reads the SDK client's token (an
-explicit token, or the one the SDK obtained through `POST /auth/login` for
+explicit token, or the one the SDK obtained through its WebSocket login for
 username/password) and presents it under the expected cookie name on the
 console WebSocket.
 
