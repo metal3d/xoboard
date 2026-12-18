@@ -281,6 +281,8 @@ Fyne preferences store:
   automatically on first start; existing non-empty settings under the new ID
   are never overwritten;
 - `ui.disableDesktopScale`;
+- `update.dismissedVersion` for the release version the operator asked not to
+  be notified about again;
 - assistant settings under `assistant.*` (enabled, provider, base URL, model,
   optional API key, system prompt, context window, max tokens). The
   conversation itself is never persisted. `XOBOARD_AI_API_KEY` overrides the

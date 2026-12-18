@@ -28,6 +28,7 @@ package-windows:
 	$(GO) run ./tools/package -target windows -arch "$(ARCH)" -dist "$(DIST)" -go "$(GO)" -tags "$(TAGS)"
 
 release:
+	rm -f $(DIST)/XOboard-* $(DIST)/SHA256SUMS
 	$(GO) run ./tools/package -target all -arch "$(ARCH)" -dist "$(DIST)" -go "$(GO)" -tags "$(TAGS)"
 
 changelog:

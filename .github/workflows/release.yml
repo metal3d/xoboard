@@ -51,11 +51,31 @@ jobs:
       - name: Build release binaries
         run: make release
 
+      - name: Verify update checker is linked
+        run: |
+          set -euo pipefail
+          for binary in dist/XOboard-*-linux-amd64 dist/XOboard-*-windows-amd64.exe; do
+            if ! grep -a -q 'https://github.com/metal3d/xoboard/releases.atom' "$binary"; then
+              echo "update feed URL missing from $binary" >&2
+              exit 1
+            fi
+          done
+
       - name: Generate release notes
         uses: orhun/git-cliff-action@v4
         with:
           config: cliff.toml
           args: --latest --strip all --output RELEASE.md
+
+      - name: Add manual-update notice for 0.1.2
+        if: github.ref_name == 'v0.1.2'
+        run: |
+          set -euo pipefail
+          {
+            printf '%s\n\n' '> **Important for 0.1.0 and 0.1.1 users:** those releases do not include the update checker. Install 0.1.2 manually once; starting with this release, XOboard notifies you when a newer version is available.'
+            cat RELEASE.md
+          } > RELEASE.final.md
+          mv RELEASE.final.md RELEASE.md
 
       - name: Publish GitHub release
         env:

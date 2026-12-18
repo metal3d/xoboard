@@ -20,6 +20,10 @@ being validated; write mode is planned next.
 
 Source repository: [github.com/metal3d/xoboard](https://github.com/metal3d/xoboard)
 
+> **Upgrading from 0.1.0 or 0.1.1:** those releases do not include the update
+> checker and cannot notify you about newer versions. Install 0.1.2 or later
+> manually once; starting with 0.1.2, newer releases are announced at startup.
+
 ## Screenshots
 
 All screenshots use a synthetic lab inventory from the test suite; no real
@@ -185,6 +189,14 @@ desktop entry and icon under `~/.local/share`. The **Installation…** row in th
 sidebar footer shows the current state and can install or uninstall the
 per-user copy (Linux).
 
+At startup, XOboard also checks the public GitHub releases Atom feed
+(`https://github.com/metal3d/xoboard/releases.atom`) in the background. If a
+newer stable release exists, a dialog reports the available version and can
+open the release page; **Don't notify me for this version** stores
+`update.dismissedVersion`. Network or feed errors are ignored silently, and
+prereleases do not trigger the prompt. Update notifications start with 0.1.2;
+older releases (0.1.0 and 0.1.1) cannot self-report newer versions.
+
 ## Connect
 
 Open **Settings** from the top-bar gear button or use **Connection…** at the
@@ -271,6 +283,7 @@ main.go
 metadata.go        embeds FyneApp.toml metadata for plain `go build` binaries
 tools/package      release binary builder (Linux ELF, Windows PE resources)
 internal/appmeta   FyneApp.toml parser
+internal/update    GitHub releases Atom feed checker and version comparison
 internal/i18n      embedded translation catalog loaded into Fyne's lang bundle
 internal/xo        official XO Go SDK v2 client, models, inventory, tables, snapshot, SSE watcher, RFB console
 internal/ai        assistant provider clients (Ollama, OpenAI-compatible), agent loop, token budget, reasoning filter

@@ -129,6 +129,7 @@ type App struct {
 	connectDraft connectDraft
 
 	installOffered bool
+	updateOffered  string
 }
 
 type connectDraft struct {
@@ -239,6 +240,7 @@ func (a *App) Run(opts Options) {
 	}
 	if a.screenshotPath == "" {
 		a.scheduleInstallOffer(0)
+		a.checkForUpdate()
 	}
 
 	a.win.ShowAndRun()

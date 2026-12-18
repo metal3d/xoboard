@@ -588,5 +588,10 @@
   "XOboard uninstalled": "XOboard désinstallé",
   "XOboard was removed from %s.": "XOboard a été supprimé de %s.",
   "Could not install XOboard: %v": "Impossible d'installer XOboard : %v",
-  "Could not uninstall XOboard: %v": "Impossible de désinstaller XOboard : %v"
+  "Could not open the release page: %v": "Impossible d'ouvrir la page de la version : %v",
+  "Could not uninstall XOboard: %v": "Impossible de désinstaller XOboard : %v",
+  "Don't notify me for this version": "Ne plus me notifier pour cette version",
+  "Open release page": "Ouvrir la page de la version",
+  "Update available": "Mise à jour disponible",
+  "XOboard %s is available (you are using %s).": "XOboard %s est disponible (vous utilisez %s)."
 }

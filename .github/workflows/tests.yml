@@ -39,3 +39,6 @@ jobs:
 
       - name: Build
         run: go build -tags wayland -o xoboard .
+
+      - name: Verify update checker is linked
+        run: grep -a -q 'https://github.com/metal3d/xoboard/releases.atom' xoboard
