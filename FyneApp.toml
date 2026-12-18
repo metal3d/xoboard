@@ -2,8 +2,8 @@
 Icon = "internal/ui/icons/xo-app-icon.png"
 Name = "XOboard"
 ID = "tech.vates.xoboard"
-Version = "0.1.0"
-Build = 1
+Version = "0.1.1"
+Build = 2
 
 [Source]
 Repo = "https://github.com/metal3d/xoboard"
