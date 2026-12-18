@@ -59,7 +59,7 @@ func (s *sidebar) Header() fyne.CanvasObject {
 
 // fallbackVersion is used by plain `go build` binaries, where the Fyne
 // toolchain has not injected the FyneApp.toml metadata.
-const fallbackVersion = "0.1.1"
+const fallbackVersion = "0.1.2"
 
 func appVersion() string {
 	if fyne.CurrentApp() == nil {
