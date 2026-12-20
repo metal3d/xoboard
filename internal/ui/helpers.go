@@ -18,6 +18,17 @@ func mutedLabel(text string) *widget.Label {
 	return widgets.MutedLabel(text)
 }
 
+// settingsFormRow aligns a settings label and control horizontally on desktop
+// and stacks them on narrow mobile screens.
+func settingsFormRow(label string, object fyne.CanvasObject) fyne.CanvasObject {
+	if compactSettingsLayout() {
+		return container.NewVBox(mutedLabel(label), object)
+	}
+	return container.NewBorder(nil, nil,
+		container.New(layout.NewGridWrapLayout(fyne.NewSize(120, 34)), mutedLabel(label)),
+		nil, object)
+}
+
 func statusDot(tone xo.Tone) *canvas.Text {
 	return widgets.StatusDot(tone)
 }
@@ -39,8 +50,7 @@ func detailRows(pairs [][2]string) fyne.CanvasObject {
 		key.Importance = widget.LowImportance
 		val := widget.NewLabel(value)
 		val.Wrapping = fyne.TextWrapWord
-		left := container.New(layout.NewGridWrapLayout(fyne.NewSize(150, key.MinSize().Height)), key)
-		rows = append(rows, container.NewBorder(nil, nil, left, nil, val))
+		rows = append(rows, detailRow(key, val))
 	}
 	return container.New(layout.NewCustomPaddedVBoxLayout(3), rows...)
 }

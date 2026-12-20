@@ -14,7 +14,7 @@ func TestInspectorCopyActions(t *testing.T) {
 	defer app.Quit()
 	app.Settings().SetTheme(NewTheme())
 
-	i := newInspector(nil, nil, nil, nil, func() {})
+	i := newInspector(nil, nil, nil, nil, func() {}, nil)
 	i.row = xo.Row{Name: "web-01"}
 	i.jsonText = `{"id":"vm-1"}`
 

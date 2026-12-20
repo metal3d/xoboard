@@ -84,7 +84,7 @@ func newOverview(onNavigate func(kind, name string), onRefresh func()) *overview
 	kpiConfig := new(xcontainer.ResponsiveConfig)
 	for _, card := range kpiCards {
 		kpiConfig.SetRatios(card,
-			xcontainer.RatioFull,
+			xcontainer.RatioHalf,
 			xcontainer.RatioHalf,
 			xcontainer.RatioOneThird,
 			xcontainer.RatioOneThird,
@@ -381,12 +381,13 @@ func (o *overview) renderHosts(snap xo.Snapshot) {
 		}
 		name := widget.NewLabel(host.Name)
 		name.TextStyle = fyne.TextStyle{Bold: true}
-		head := container.NewHBox(
+		name.Truncation = fyne.TextTruncateEllipsis
+		pool := mutedLabel(host.Pool)
+		pool.Truncation = fyne.TextTruncateEllipsis
+		head := container.NewBorder(nil, nil,
 			statusDot(tone),
-			name,
-			mutedLabel("  ·  "+host.Pool),
-			layout.NewSpacer(),
 			mutedLabel(trf("%d VMs", host.VMs)),
+			name,
 		)
 
 		cpuValue := "—"
@@ -397,7 +398,7 @@ func (o *overview) renderHosts(snap xo.Snapshot) {
 			hostUsageBlock(tr("CPU"), cpuValue, host.CPUPct, host.HasCPU),
 			hostUsageBlock(tr("MEM"), xo.FormatPercent(host.MemPct), host.MemPct, true),
 		)
-		rows = append(rows, container.NewVBox(head, usage))
+		rows = append(rows, container.NewVBox(head, pool, usage))
 	}
 	if len(rows) == 0 {
 		rows = append(rows, mutedLabel(tr("No host reported by this pool.")))
@@ -413,12 +414,12 @@ func (o *overview) renderStorage(inv *xo.Inventory, poolID string) {
 		pct := xo.UsagePercent(xo.UsedValue(sr), sr.Size)
 		name := widget.NewLabel(sr.Name)
 		name.TextStyle = fyne.TextStyle{Bold: true}
+		name.Truncation = fyne.TextTruncateEllipsis
 		meter := widgets.NewMeter(pct / 100)
 		meter.Color = meterColor(pct)
-		head := container.NewHBox(
-			name,
-			layout.NewSpacer(),
+		head := container.NewBorder(nil, nil, nil,
 			widget.NewLabelWithStyle(xo.FormatPercent(pct), fyne.TextAlignTrailing, fyne.TextStyle{Bold: true}),
+			name,
 		)
 		detail := fmt.Sprintf("%s / %s", xo.FormatBytes(xo.UsedValue(sr)), xo.FormatBytes(sr.Size))
 		rows = append(rows, container.NewVBox(head, meter, mutedLabel(detail)))
@@ -436,16 +437,17 @@ func (o *overview) renderTasks(inv *xo.Inventory, poolID string) {
 	for _, task := range tasks {
 		title := widget.NewLabel(xo.TaskTitle(task))
 		title.TextStyle = fyne.TextStyle{Bold: true}
-		head := container.NewHBox(
+		title.Truncation = fyne.TextTruncateEllipsis
+		head := container.NewBorder(nil, nil,
 			statusDot(xo.TaskTone(task.Status)),
-			title,
-			layout.NewSpacer(),
 			mutedLabel(trSafe(task.Status)),
+			title,
 		)
-		sub := container.NewHBox(
-			mutedLabel(xo.TaskTarget(inv, task)),
-			layout.NewSpacer(),
+		target := mutedLabel(xo.TaskTarget(inv, task))
+		target.Truncation = fyne.TextTruncateEllipsis
+		sub := container.NewBorder(nil, nil, nil,
 			mutedLabel(xo.FormatSince(time.UnixMilli(int64(task.Start)))),
+			target,
 		)
 		rows = append(rows, container.NewVBox(head, sub))
 	}

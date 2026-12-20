@@ -6,6 +6,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/driver/desktop"
+	"fyne.io/fyne/v2/driver/mobile"
 
 	"github.com/metal3d/xoboard/internal/xo"
 )
@@ -260,7 +261,16 @@ func (s *consoleStage) TypedRune(r rune) {
 }
 
 func (s *consoleStage) KeyDown(ev *fyne.KeyEvent) {
-	if s.input == nil || ev == nil || ev.Name == "" {
+	if ev == nil {
+		return
+	}
+	if ev.Name == mobile.KeyBack {
+		if s.onBack != nil {
+			s.onBack()
+		}
+		return
+	}
+	if s.input == nil || ev.Name == "" {
 		return
 	}
 	if keysym, ok := modifierKeySyms[ev.Name]; ok {

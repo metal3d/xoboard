@@ -107,7 +107,7 @@ func (a *App) showPalette() {
 		listWrap,
 	)
 	d = dialog.NewCustom(tr("Quick jump"), tr("Close"), content, a.win)
-	d.Resize(fyne.NewSize(720, 520))
+	resizeDesktopDialog(d, 720, 520)
 	d.Show()
 	a.win.Canvas().Focus(search)
 }

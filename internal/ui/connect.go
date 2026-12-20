@@ -65,12 +65,12 @@ func (a *App) showSettingsAt(initialTab string) {
 	insecure := widget.NewCheck(tr("Skip TLS certificate verification"), nil)
 	insecure.SetChecked(draft.Insecure)
 	remember := widget.NewCheck(tr("Remember the token on this computer"), nil)
-	remember.SetChecked(draft.Remember)
+	remember.SetChecked(draft.Remember || (rememberTokenByDefault() && draft.Token == ""))
 
 	tokenModeLabel := tr(authModeToken)
 	passwordModeLabel := tr(authModePassword)
 	mode := widget.NewRadioGroup([]string{tokenModeLabel, passwordModeLabel}, nil)
-	mode.Horizontal = true
+	mode.Horizontal = !compactSettingsLayout()
 	if draft.Mode == authModePassword {
 		mode.SetSelected(passwordModeLabel)
 	} else {
@@ -83,11 +83,8 @@ func (a *App) showSettingsAt(initialTab string) {
 		return authModeToken
 	}
 
-	formRow := func(label string, object fyne.CanvasObject) fyne.CanvasObject {
-		return container.NewBorder(nil, nil,
-			container.New(layout.NewGridWrapLayout(fyne.NewSize(120, 34)), mutedLabel(label)),
-			nil, object)
-	}
+	compact := compactSettingsLayout()
+	formRow := settingsFormRow
 	tokenRow := formRow(tr("Token"), tokenEntry)
 	userRow := formRow(tr("Username"), usernameEntry)
 	passwordRow := formRow(tr("Password"), passwordEntry)
@@ -97,14 +94,12 @@ func (a *App) showSettingsAt(initialTab string) {
 			tokenRow.Hide()
 			userRow.Show()
 			passwordRow.Show()
-			remember.SetChecked(false)
-			remember.Disable()
 		} else {
 			tokenRow.Show()
 			userRow.Hide()
 			passwordRow.Hide()
-			remember.Enable()
 		}
+		remember.Enable()
 	}
 	mode.OnChanged = applyMode
 	applyMode(mode.Selected)
@@ -257,6 +252,9 @@ func (a *App) showSettingsAt(initialTab string) {
 
 	savedRow := container.NewBorder(nil, nil, nil,
 		container.NewHBox(saveCluster, forgetCluster), clusterSelect)
+	if compact {
+		savedRow = container.NewVBox(clusterSelect, container.NewHBox(saveCluster, forgetCluster))
+	}
 	savedBox := container.NewVBox(savedRow, savedStatus, savedHint)
 
 	navSlider := widget.NewSlider(200, 380)
@@ -284,25 +282,33 @@ func (a *App) showSettingsAt(initialTab string) {
 	}
 
 	sliderRow := func(label string, slider *widget.Slider, value *widget.Label) fyne.CanvasObject {
+		if compact {
+			header := container.NewBorder(nil, nil, mutedLabel(label), value)
+			return container.NewVBox(header, slider)
+		}
 		return container.NewBorder(nil, nil,
 			container.New(layout.NewGridWrapLayout(fyne.NewSize(130, 30)), mutedLabel(label)),
 			container.New(layout.NewGridWrapLayout(fyne.NewSize(64, 30)), value),
 			slider,
 		)
 	}
-	interfaceBox := container.NewVBox(
-		scaleCheck,
-		scaleHint,
-		sliderRow(tr("Sidebar"), navSlider, navValue),
-		sliderRow(tr("Right panel"), inspectorSlider, inspectorValue),
-	)
+	interfaceItems := []fyne.CanvasObject{}
+	if !compact {
+		interfaceItems = append(interfaceItems,
+			scaleCheck,
+			scaleHint,
+			sliderRow(tr("Sidebar"), navSlider, navValue),
+			sliderRow(tr("Right panel"), inspectorSlider, inspectorValue),
+		)
+	}
+	interfaceBox := container.NewVBox(interfaceItems...)
 
 	var errorObject fyne.CanvasObject
 	if draft.Error != "" {
 		errorLabel := widget.NewLabel(draft.Error)
 		errorLabel.Wrapping = fyne.TextWrapWord
 		errorLabel.Importance = widget.DangerImportance
-		errorObject = container.NewHBox(statusDot(xo.ToneBad), errorLabel)
+		errorObject = container.NewBorder(nil, nil, container.NewCenter(statusDot(xo.ToneBad)), nil, errorLabel)
 	}
 
 	hint := mutedLabel(tr("XOboard only reads Xen Orchestra. The token can be created with `xo-cli create-token`, or read from a file with -token-file."))
@@ -328,7 +334,11 @@ func (a *App) showSettingsAt(initialTab string) {
 	content := container.NewVBox(contentObjects...)
 
 	scroll := container.NewVScroll(container.New(layout.NewCustomPaddedLayout(6, 8, 4, 12), content))
-	scroll.SetMinSize(fyne.NewSize(560, 360))
+	if compact {
+		scroll.SetMinSize(fyne.NewSize(0, 360))
+	} else {
+		scroll.SetMinSize(fyne.NewSize(560, 360))
+	}
 	interfaceTab := widgets.NewWheelScroll(scroll).Widget()
 	assistantPanel := a.newAssistantSettingsPanel()
 	tabs := container.NewAppTabs(
@@ -344,6 +354,13 @@ func (a *App) showSettingsAt(initialTab string) {
 	confirmLabel := tr("Connect")
 	if a.client != nil {
 		confirmLabel = tr("Save & connect")
+	}
+	if compact {
+		if a.client != nil {
+			confirmLabel = tr("Save")
+		} else {
+			confirmLabel = tr("Connect")
+		}
 	}
 	d := dialog.NewCustomConfirm(tr("Settings"), confirmLabel, tr("Cancel"), tabs, func(ok bool) {
 		if assistantPanel.cancel != nil {
@@ -425,7 +442,7 @@ func (a *App) showSettingsAt(initialTab string) {
 	if canvas := a.win.Canvas(); canvas != nil && canvas.Size().Height > 0 {
 		height = min(height, max(canvas.Size().Height-80, 420))
 	}
-	d.Resize(fyne.NewSize(720, height))
+	resizeDesktopDialog(d, 720, height)
 	d.Show()
 }
 
@@ -516,14 +533,7 @@ func (a *App) applyWidths() {
 			a.view.SetBreakpoint(a.sidebarWidth + a.main.MinSize().Width)
 		}
 	}
-	if a.dockLayer != nil && a.dockBody != nil {
-		size := a.dockLayer.Size()
-		if size.Width > 0 {
-			width := clampDockWidth(size.Width, a.inspectorWidth)
-			a.dockBody.Move(fyne.NewPos(size.Width-width, 0))
-			a.dockBody.Resize(fyne.NewSize(width, size.Height))
-		}
-	}
+	a.layoutDockBody()
 	if a.assistant != nil {
 		a.assistant.UpdateWidenAction()
 	}

@@ -370,6 +370,8 @@ type ResourceList struct {
 	emptyBox *fyne.Container
 
 	rows         []xo.Row
+	columns      []xo.Column
+	onOpen       func(xo.Row)
 	summary      string
 	filterText   string
 	problemsOnly bool
@@ -379,13 +381,18 @@ type ResourceList struct {
 	onRefresh func()
 
 	visibleCount int
+
+	// mobile list state (only populated in mobile builds)
+	mobileList     *widget.List
+	mobileRows     []xo.Row
+	mobileSelected string
 }
 
 var _ Component = (*ResourceList)(nil)
 
 // NewResourceList creates a filterable resource list.
 func NewResourceList(onOpen func(xo.Row), onRefresh func()) *ResourceList {
-	v := &ResourceList{onRefresh: onRefresh}
+	v := &ResourceList{onOpen: onOpen, onRefresh: onRefresh}
 
 	v.title = widget.NewLabel("")
 	v.title.SizeName = theme.SizeNameSubHeadingText
@@ -399,8 +406,6 @@ func NewResourceList(onOpen func(xo.Row), onRefresh func()) *ResourceList {
 		v.filterText = text
 		v.applyFilter()
 	})
-	filterWrap := container.New(layout.NewGridWrapLayout(fyne.NewSize(180, 34)), v.filter.Widget())
-
 	v.problem = widget.NewButtonWithIcon(tr("Problems"), theme.WarningIcon(), func() {
 		v.problemsOnly = !v.problemsOnly
 		v.updateProblemButton()
@@ -421,10 +426,6 @@ func NewResourceList(onOpen func(xo.Row), onRefresh func()) *ResourceList {
 
 	v.table = NewResourceTable(onOpen)
 
-	titleRow := container.NewBorder(nil, nil, v.title, container.NewHBox(v.action, v.problem, v.refresh))
-	filterRow := container.NewBorder(nil, nil, filterWrap, nil, v.count)
-	toolbar := container.NewVBox(titleRow, filterRow)
-
 	v.empty = widget.NewLabel("")
 	v.empty.Wrapping = fyne.TextWrapWord
 	v.empty.Importance = widget.LowImportance
@@ -432,9 +433,9 @@ func NewResourceList(onOpen func(xo.Row), onRefresh func()) *ResourceList {
 	v.emptyBox = container.NewCenter(container.New(layout.NewGridWrapLayout(fyne.NewSize(300, 60)), v.empty))
 	v.emptyBox.Hide()
 
-	content := container.NewStack(v.table, v.emptyBox)
+	content := v.platformContent()
 	header := container.NewVBox(
-		container.New(layout.NewCustomPaddedLayout(10, 10, 14, 10), toolbar),
+		container.New(layout.NewCustomPaddedLayout(10, 10, 14, 10), buildResourceListToolbar(v)),
 		Hairline(),
 	)
 	v.root = container.NewBorder(header, nil, nil, nil, content)
@@ -472,6 +473,7 @@ func (v *ResourceList) SetTitle(title, subtitle string) {
 
 func (v *ResourceList) SetData(data xo.Table) {
 	v.rows = data.Rows
+	v.columns = data.Columns
 	v.summary = data.Summary
 	v.table.SetData(data.Columns, data.Rows)
 	v.applyFilter()
@@ -506,23 +508,25 @@ func (v *ResourceList) ResetFilter() {
 	v.filter.SetText("")
 	v.updateProblemButton()
 	v.applyFilter()
-	v.table.ScrollToTop()
+	v.platformScrollToTop()
 }
 
 func (v *ResourceList) SetSelected(id string) {
 	v.table.SetSelected(id)
+	v.platformSetSelected(id)
 }
 
 func (v *ResourceList) ClearSelection() {
 	v.table.ClearSelection()
+	v.platformClearSelection()
 }
 
 func (v *ResourceList) SelectByName(name string) bool {
-	return v.table.SelectByName(name)
+	return v.platformSelectByName(name)
 }
 
 func (v *ResourceList) SelectByID(id string) bool {
-	return v.table.SelectByID(id)
+	return v.platformSelectByID(id)
 }
 
 func (v *ResourceList) applyFilter() {
@@ -543,8 +547,9 @@ func (v *ResourceList) applyFilter() {
 
 	v.visibleCount = len(visible)
 	v.table.SetVisible(visible)
+	v.platformSetVisible(visible)
 	if criteriaChanged {
-		v.table.ScrollToTop()
+		v.platformScrollToTop()
 	}
 	v.updateProblemButton()
 

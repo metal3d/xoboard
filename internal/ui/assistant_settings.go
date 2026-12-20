@@ -236,12 +236,10 @@ func (a *App) newAssistantSettingsPanel() *assistantSettingsPanel {
 	box := container.NewVBox(
 		p.enabled,
 		widgets.SectionTitle(tr("Connection")),
-		widget.NewForm(
-			widget.NewFormItem(tr("Provider"), p.provider),
-			widget.NewFormItem(tr("Base URL"), p.baseURL),
-			widget.NewFormItem(tr("API key"), p.apiKey),
-			widget.NewFormItem(tr("Model"), p.model),
-		),
+		settingsFormRow(tr("Provider"), p.provider),
+		settingsFormRow(tr("Base URL"), p.baseURL),
+		settingsFormRow(tr("API key"), p.apiKey),
+		settingsFormRow(tr("Model"), p.model),
 		container.NewHBox(fetchModels),
 		modelsSelect,
 		fetchStatus,
@@ -249,11 +247,9 @@ func (a *App) newAssistantSettingsPanel() *assistantSettingsPanel {
 		keyHint,
 		widgets.Hairline(),
 		widgets.SectionTitle(tr("Behaviour")),
-		widget.NewForm(
-			widget.NewFormItem(tr("System prompt"), p.systemPrompt),
-			widget.NewFormItem(tr("Context window"), container.NewBorder(nil, nil, nil, windowValue, p.contextWindow)),
-			widget.NewFormItem(tr("Max response"), container.NewBorder(nil, nil, nil, maxValue, p.maxTokens)),
-		),
+		settingsFormRow(tr("System prompt"), p.systemPrompt),
+		settingsFormRow(tr("Context window"), container.NewBorder(nil, nil, nil, windowValue, p.contextWindow)),
+		settingsFormRow(tr("Max response"), container.NewBorder(nil, nil, nil, maxValue, p.maxTokens)),
 		privacyHint,
 	)
 	scroll := container.NewVScroll(container.New(layout.NewCustomPaddedLayout(10, 12, 14, 14), box))

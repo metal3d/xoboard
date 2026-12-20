@@ -37,7 +37,7 @@ func (a *App) showCreateVM() {
 	scroll := container.NewVScroll(container.New(layout.NewCustomPaddedLayout(12, 14, 14, 14), body))
 	content := widgets.NewWheelScroll(scroll).Widget()
 	d := dialog.NewCustom(tr("New virtual machine (preview)"), tr("Close"), content, a.win)
-	d.Resize(fyne.NewSize(820, 760))
+	resizeDesktopDialog(d, 820, 760)
 	d.Show()
 
 	client := a.client

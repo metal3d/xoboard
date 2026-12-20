@@ -61,6 +61,33 @@ func TestConsolePanelExternalState(t *testing.T) {
 	}
 }
 
+func TestConsolePanelFullscreenAction(t *testing.T) {
+	app := test.NewApp()
+	defer app.Quit()
+
+	panel := NewConsolePanel(nil, "vm-1")
+	if panel.fullscreenBtn.Visible() {
+		t.Fatal("fullscreen action should start hidden")
+	}
+	calls := 0
+	panel.SetOnFullscreen(func() { calls++ })
+	if !panel.fullscreenBtn.Visible() {
+		t.Fatal("fullscreen action should be visible with a callback")
+	}
+	panel.SetFullscreen(true)
+	if panel.fullscreenBtn.Icon == nil {
+		t.Fatal("fullscreen action should keep an icon")
+	}
+	panel.fullscreenBtn.OnTapped()
+	if calls != 1 {
+		t.Fatalf("callback calls = %d, want 1", calls)
+	}
+	panel.SetOnFullscreen(nil)
+	if panel.fullscreenBtn.Visible() {
+		t.Fatal("fullscreen action should hide without a callback")
+	}
+}
+
 func TestConsoleRender(t *testing.T) {
 	fyneApp := test.NewApp()
 	defer fyneApp.Quit()

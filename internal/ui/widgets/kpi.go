@@ -45,14 +45,17 @@ func (k *KPI) CreateRenderer() fyne.WidgetRenderer {
 	value := widget.NewLabel("")
 	value.SizeName = theme.SizeNameHeadingText
 	value.TextStyle = fyne.TextStyle{Bold: true}
+	value.Truncation = fyne.TextTruncateEllipsis
 
 	caption := widget.NewLabel(k.captionText)
 	caption.SizeName = theme.SizeNameCaptionText
 	caption.Importance = widget.LowImportance
+	caption.Truncation = fyne.TextTruncateEllipsis
 
 	detail := widget.NewLabel("")
 	detail.SizeName = theme.SizeNameCaptionText
 	detail.Importance = widget.LowImportance
+	detail.Truncation = fyne.TextTruncateEllipsis
 
 	bg := canvas.NewRectangle(color.Transparent)
 	bg.CornerRadius = 10

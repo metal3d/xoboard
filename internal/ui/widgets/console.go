@@ -19,14 +19,17 @@ import (
 // ConsolePanel is the interactive VM console tab. It connects lazily when the
 // tab is selected and forwards keyboard and pointer input to the VM.
 type ConsolePanel struct {
-	root      fyne.CanvasObject
-	stage     *consoleStage
-	view      *canvas.Image
-	status    *widget.Label
-	dot       *canvas.Text
-	reconnect *widget.Button
-	windowBtn *widget.Button
-	onWindow  func()
+	root          fyne.CanvasObject
+	stage         *consoleStage
+	view          *canvas.Image
+	status        *widget.Label
+	dot           *canvas.Text
+	reconnect     *widget.Button
+	windowBtn     *widget.Button
+	fullscreenBtn *widget.Button
+	onWindow      func()
+	onFullscreen  func()
+	fullscreen    bool
 
 	client  *xo.Client
 	vmID    string
@@ -53,6 +56,7 @@ func NewConsolePanel(client *xo.Client, vmID string) *ConsolePanel {
 	p.dot = canvas.NewText("●", ToneColor(xo.ToneNeutral))
 	p.dot.TextSize = 8
 	p.status = MutedLabel(tr("Not connected"))
+	p.status.Truncation = fyne.TextTruncateEllipsis
 	p.reconnect = widget.NewButtonWithIcon(tr("Reconnect"), theme.ViewRefreshIcon(), func() {
 		p.Stop()
 		p.Start()
@@ -65,11 +69,20 @@ func NewConsolePanel(client *xo.Client, vmID string) *ConsolePanel {
 	})
 	p.windowBtn.Importance = widget.LowImportance
 	p.windowBtn.Hide()
+	p.fullscreenBtn = widget.NewButtonWithIcon("", theme.ViewFullScreenIcon(), func() {
+		if p.onFullscreen != nil {
+			p.onFullscreen()
+		}
+	})
+	p.fullscreenBtn.Importance = widget.LowImportance
+	p.fullscreenBtn.Hide()
 
 	inputHint := MutedLabel(tr("Keyboard + mouse"))
+	applyConsolePlatformDefaults(inputHint)
 	toolbar := container.NewBorder(nil, nil,
-		container.NewHBox(p.dot, p.status),
-		container.NewHBox(inputHint, p.windowBtn, p.reconnect),
+		container.NewCenter(p.dot),
+		container.NewHBox(inputHint, p.windowBtn, p.fullscreenBtn, p.reconnect),
+		p.status,
 	)
 	p.root = container.NewBorder(
 		container.New(layout.NewCustomPaddedLayout(6, 8, 12, 10), toolbar),
@@ -93,6 +106,42 @@ func (p *ConsolePanel) SetOnWindow(fn func()) {
 		p.windowBtn.Hide()
 	} else {
 		p.windowBtn.Show()
+	}
+}
+
+// SetOnFullscreen sets the callback for the fullscreen action. A nil callback
+// hides the action (desktop builds use a separate OS window instead).
+func (p *ConsolePanel) SetOnFullscreen(fn func()) {
+	p.onFullscreen = fn
+	if p.fullscreenBtn == nil {
+		return
+	}
+	if fn == nil {
+		p.fullscreenBtn.Hide()
+	} else {
+		p.fullscreenBtn.Show()
+	}
+	p.fullscreenBtn.Refresh()
+}
+
+// SetFullscreen updates the fullscreen action icon to reflect the active state.
+func (p *ConsolePanel) SetFullscreen(active bool) {
+	p.fullscreen = active
+	if p.fullscreenBtn == nil {
+		return
+	}
+	if active {
+		p.fullscreenBtn.Icon = theme.ViewRestoreIcon()
+	} else {
+		p.fullscreenBtn.Icon = theme.ViewFullScreenIcon()
+	}
+	p.fullscreenBtn.Refresh()
+}
+
+// SetOnBack handles the Android back action while the console stage has focus.
+func (p *ConsolePanel) SetOnBack(fn func()) {
+	if p.stage != nil {
+		p.stage.onBack = fn
 	}
 }
 
@@ -334,6 +383,7 @@ type consoleStage struct {
 	pointerValid      bool
 	wheelX            float32
 	wheelY            float32
+	onBack            func()
 }
 
 func newConsoleStage(image *canvas.Image) *consoleStage {

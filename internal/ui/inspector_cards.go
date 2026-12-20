@@ -71,18 +71,21 @@ func (i *inspector) stateCard() fyne.CanvasObject {
 	title.TextStyle = fyne.TextStyle{Bold: true}
 	title.SizeName = theme.SizeNameSubHeadingText
 	head := container.NewHBox(statusDot(tone), title, layout.NewSpacer())
-	if i.vm != nil && len(i.vm.Tags) > 0 {
-		head.Add(mutedLabel(xo.CompactList(i.vm.Tags)))
-	}
 	body := container.NewVBox(head)
+	if i.vm != nil && len(i.vm.Tags) > 0 {
+		tags := mutedLabel(xo.CompactList(i.vm.Tags))
+		tags.Wrapping = fyne.TextWrapWord
+		body.Add(tags)
+	}
 	if i.vm != nil && i.vm.Description != "" {
-		body.Add(widget.NewLabel(i.vm.Description))
+		description := widget.NewLabel(i.vm.Description)
+		description.Wrapping = fyne.TextWrapWord
+		body.Add(description)
 	}
 	if i.vm != nil && hasOperations(i.vm.CurrentOperations) {
-		body.Add(container.NewHBox(
-			statusDot(xo.ToneInfo),
-			mutedLabel(trf("operation in progress: %s", mapKeys(i.vm.CurrentOperations))),
-		))
+		operation := mutedLabel(trf("operation in progress: %s", mapKeys(i.vm.CurrentOperations)))
+		operation.Wrapping = fyne.TextWrapWord
+		body.Add(container.NewHBox(statusDot(xo.ToneInfo), operation))
 	}
 	return widgets.Card(body)
 }
@@ -105,7 +108,9 @@ func (i *inspector) hostStateCard() fyne.CanvasObject {
 	}
 	body := container.NewVBox(head)
 	if i.host != nil && i.host.Description != "" {
-		body.Add(widget.NewLabel(i.host.Description))
+		description := widget.NewLabel(i.host.Description)
+		description.Wrapping = fyne.TextWrapWord
+		body.Add(description)
 	}
 	return widgets.Card(body)
 }
@@ -118,11 +123,14 @@ func (i *inspector) poolStateCard() fyne.CanvasObject {
 	title := widget.NewLabel(name)
 	title.TextStyle = fyne.TextStyle{Bold: true}
 	title.SizeName = theme.SizeNameSubHeadingText
-	head := container.NewHBox(statusDot(xo.ToneOK), title, layout.NewSpacer())
+	title.Truncation = fyne.TextTruncateEllipsis
+	head := container.NewBorder(nil, nil, container.NewCenter(statusDot(xo.ToneOK)), nil, title)
+	rows := []fyne.CanvasObject{head}
 	if i.pool != nil && i.pool.HAEnabled {
-		head.Add(mutedLabel(tr("high availability enabled")))
+		rows = append(rows, mutedLabel(tr("high availability enabled")))
 	}
-	return widgets.Card(container.NewVBox(head, i.descriptionLabel()))
+	rows = append(rows, i.descriptionLabel())
+	return widgets.Card(container.NewVBox(rows...))
 }
 
 func (i *inspector) srUsageCard() fyne.CanvasObject {
@@ -157,6 +165,7 @@ func (i *inspector) networkStateCard() fyne.CanvasObject {
 	title := widget.NewLabel(name)
 	title.TextStyle = fyne.TextStyle{Bold: true}
 	title.SizeName = theme.SizeNameSubHeadingText
+	title.Truncation = fyne.TextTruncateEllipsis
 	kind := tr("private network")
 	if i.network != nil {
 		switch {
@@ -167,7 +176,7 @@ func (i *inspector) networkStateCard() fyne.CanvasObject {
 		}
 	}
 	return widgets.Card(container.NewVBox(
-		container.NewHBox(statusDot(xo.ToneInfo), title, layout.NewSpacer()),
+		container.NewBorder(nil, nil, container.NewCenter(statusDot(xo.ToneInfo)), nil, title),
 		mutedLabel(kind),
 		i.descriptionLabel(),
 	))
@@ -180,7 +189,12 @@ func (i *inspector) taskStateCard() fyne.CanvasObject {
 	title := widget.NewLabel(xo.TaskTitle(*i.task))
 	title.TextStyle = fyne.TextStyle{Bold: true}
 	title.SizeName = theme.SizeNameSubHeadingText
-	head := container.NewHBox(statusDot(xo.TaskTone(i.task.Status)), title, layout.NewSpacer(), mutedLabel(trSafe(i.task.Status)))
+	title.Truncation = fyne.TextTruncateEllipsis
+	head := container.NewBorder(nil, nil,
+		statusDot(xo.TaskTone(i.task.Status)),
+		mutedLabel(trSafe(i.task.Status)),
+		title,
+	)
 	body := container.NewVBox(head)
 	if strings.EqualFold(i.task.Status, "pending") {
 		meter := widgets.NewMeter(i.task.Progress)
@@ -447,10 +461,14 @@ func (i *inspector) taskMessagesCard() fyne.CanvasObject {
 	}
 	var rows []fyne.CanvasObject
 	for _, warning := range i.task.Warnings {
-		rows = append(rows, container.NewHBox(statusDot(xo.ToneWarn), widget.NewLabel(warning.Message)))
+		message := widget.NewLabel(warning.Message)
+		message.Wrapping = fyne.TextWrapWord
+		rows = append(rows, container.NewBorder(nil, nil, container.NewCenter(statusDot(xo.ToneWarn)), nil, message))
 	}
 	for _, info := range i.task.Infos {
-		rows = append(rows, container.NewHBox(statusDot(xo.ToneInfo), widget.NewLabel(info.Message)))
+		message := widget.NewLabel(info.Message)
+		message.Wrapping = fyne.TextWrapWord
+		rows = append(rows, container.NewBorder(nil, nil, container.NewCenter(statusDot(xo.ToneInfo)), nil, message))
 	}
 	if len(rows) == 0 {
 		rows = append(rows, mutedLabel(tr("No message attached to this task.")))

@@ -50,9 +50,9 @@ func (i *inspector) usageCard() fyne.CanvasObject {
 	i.statsCharts = container.NewVBox(
 		mutedLabel(tr("XAPI samples · 1 min · refreshed every 20 s")),
 		mutedLabel(tr("CPU · last 2 h")),
-		i.cpuChart,
+		widgets.FitWidth(i.cpuChart),
 		mutedLabel(tr("Memory used · last 2 h")),
-		i.memChart,
+		widgets.FitWidth(i.memChart),
 		i.memChartNote,
 	)
 	i.statsCharts.Hide()
@@ -121,7 +121,9 @@ func (i *inspector) loadStats() {
 				if xo.IsUnprocessable(err) {
 					message = tr("Live statistics are not available in this power state.")
 				}
-				i.setStatsMeters([]fyne.CanvasObject{mutedLabel(message)})
+				messageLabel := mutedLabel(message)
+				messageLabel.Wrapping = fyne.TextWrapWord
+				i.setStatsMeters([]fyne.CanvasObject{messageLabel})
 				i.statsCharts.Hide()
 				i.scheduleStatsRefresh(seq)
 				return
@@ -235,9 +237,11 @@ func usageRow(label string, percent float64, available bool, details ...string) 
 	if len(details) > 0 {
 		detail = details[0]
 	}
+	detailLabel := mutedLabel(detail)
+	detailLabel.Wrapping = fyne.TextWrapWord
 	return container.NewVBox(
 		container.NewHBox(title, layout.NewSpacer(), widget.NewLabel(value)),
 		meter,
-		mutedLabel(detail),
+		detailLabel,
 	)
 }

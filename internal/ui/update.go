@@ -92,7 +92,7 @@ func (a *App) showUpdateNotice(release update.Release) {
 			a.showInstallMessage(tr("Update available"), trf("Could not open the release page: %v", err))
 		}
 	}, a.win)
-	d.Resize(fyne.NewSize(500, 240))
+	resizeDesktopDialog(d, 500, 240)
 	d.Show()
 }
 

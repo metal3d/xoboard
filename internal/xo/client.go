@@ -163,6 +163,15 @@ func fetch[T any](ctx context.Context, rest *sdkclient.Client, resource string, 
 	return result, err
 }
 
+// SessionToken returns the authentication token backing the current REST
+// session, including a token obtained from a username/password login.
+func (c *Client) SessionToken() string {
+	if c == nil || c.rest == nil {
+		return ""
+	}
+	return c.rest.AuthToken.String()
+}
+
 // Config returns the connection configuration, without the password.
 func (c *Client) Config() Config {
 	cfg := c.cfg

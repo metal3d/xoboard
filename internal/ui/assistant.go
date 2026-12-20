@@ -70,6 +70,10 @@ func newAssistantPage(app *App) *assistantPage {
 	p.tokenLabel = widget.NewLabel("")
 	p.tokenLabel.SizeName = theme.SizeNameCaptionText
 	p.tokenLabel.Importance = widget.LowImportance
+	if compactSettingsLayout() {
+		p.subtitle.Truncation = fyne.TextTruncateEllipsis
+		p.tokenLabel.Truncation = fyne.TextTruncateEllipsis
+	}
 
 	p.clearAction = newAssistantIconButton(theme.ContentClearIcon(), p.clearConversation)
 	p.configAction = newAssistantIconButton(theme.SettingsIcon(), func() {
@@ -87,13 +91,19 @@ func newAssistantPage(app *App) *assistantPage {
 			p.app.toggleDockWide()
 		}
 	})
+	hideOnMobile(p.wideAction)
 	titleRow := container.NewBorder(nil, nil, p.title, container.NewHBox(
 		container.NewCenter(p.clearAction),
 		container.NewCenter(p.wideAction),
 		container.NewCenter(p.configAction),
 		container.NewCenter(p.closeAction),
 	))
-	metaRow := container.NewBorder(nil, nil, p.subtitle, p.tokenLabel)
+	var metaRow fyne.CanvasObject
+	if compactSettingsLayout() {
+		metaRow = container.NewVBox(p.subtitle, p.tokenLabel)
+	} else {
+		metaRow = container.NewBorder(nil, nil, p.subtitle, p.tokenLabel)
+	}
 	header := container.NewVBox(titleRow, metaRow)
 	paddedHeader := container.New(layout.NewCustomPaddedLayout(14, 8, 20, 20), header)
 
@@ -124,8 +134,22 @@ func newAssistantPage(app *App) *assistantPage {
 	return p
 }
 
+func (p *assistantPage) setupActionLabel(disabled bool) string {
+	if compactSettingsLayout() {
+		if disabled {
+			return tr("Assistant settings…")
+		}
+		return tr("Choose a model…")
+	}
+	if disabled {
+		return tr("Enable the assistant in Settings…")
+	}
+	return tr("Choose a model in Settings…")
+}
+
 func (p *assistantPage) buildWelcome() (fyne.CanvasObject, *widget.Label, []*widget.Button) {
 	heading := widget.NewLabelWithStyle(tr("Ask about your infrastructure"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+	heading.Wrapping = fyne.TextWrapWord
 	note := widget.NewLabel("")
 	note.Wrapping = fyne.TextWrapWord
 	note.SizeName = theme.SizeNameCaptionText
@@ -136,7 +160,7 @@ func (p *assistantPage) buildWelcome() (fyne.CanvasObject, *widget.Label, []*wid
 		tr("The assistant can open a resource or change the active view for you; it never modifies Xen Orchestra."),
 		tr("Conversation is kept in memory for this session only and is not saved to disk."),
 	}
-	p.setupBtn = widget.NewButtonWithIcon(tr("Enable the assistant in Settings…"), theme.SettingsIcon(), func() {
+	p.setupBtn = widget.NewButtonWithIcon(p.setupActionLabel(true), theme.SettingsIcon(), func() {
 		if p.app != nil {
 			p.app.showSettingsAt("assistant")
 		}
@@ -291,11 +315,7 @@ func (p *assistantPage) RefreshConfig() {
 		if cfg.Configured() {
 			p.setupBtn.Hide()
 		} else {
-			if cfg.Enabled {
-				p.setupBtn.SetText(tr("Choose a model in Settings…"))
-			} else {
-				p.setupBtn.SetText(tr("Enable the assistant in Settings…"))
-			}
+			p.setupBtn.SetText(p.setupActionLabel(!cfg.Enabled))
 			p.setupBtn.Show()
 		}
 		p.setupBtn.Refresh()

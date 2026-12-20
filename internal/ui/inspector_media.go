@@ -56,6 +56,7 @@ func (i *inspector) disksContent(disks []xo.VDI) fyne.CanvasObject {
 		total += disk.VirtualSize
 		name := widget.NewLabel(disk.Name)
 		name.TextStyle = fyne.TextStyle{Bold: true}
+		name.Wrapping = fyne.TextWrapWord
 		sr := disk.SR
 		if i.inv != nil {
 			if srName := i.inv.SRName(disk.SR); srName != "" {
@@ -69,8 +70,10 @@ func (i *inspector) disksContent(disks []xo.VDI) fyne.CanvasObject {
 		if disk.Missing {
 			meta += " · " + tr("missing")
 		}
+		metaLabel := mutedLabel(meta)
+		metaLabel.Wrapping = fyne.TextWrapWord
 		rows = append(rows,
-			container.NewVBox(name, mutedLabel(meta)),
+			container.NewVBox(name, metaLabel),
 			widgets.Hairline(),
 		)
 	}

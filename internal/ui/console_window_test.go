@@ -1,4 +1,4 @@
-//go:build !race
+//go:build !race && !android && !ios && !mobile
 
 // The window lifecycle test starts a panel whose OpenConsole goroutine
 // updates the test driver concurrently with the test goroutine. The real app

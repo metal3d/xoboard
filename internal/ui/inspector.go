@@ -64,16 +64,18 @@ type inspector struct {
 	disksDone  bool
 	vifsDone   bool
 
-	openConsoleWindow func(client *xo.Client, vmID, vmName string)
-	consoleExternal   func(vmID string) bool
+	openConsoleWindow   func(client *xo.Client, vmID, vmName string)
+	consoleExternal     func(vmID string) bool
+	onConsoleFullscreen func(*widgets.ConsolePanel)
 }
 
-func newInspector(onClose func(), onNavigate func(kind, id string), openConsoleWindow func(*xo.Client, string, string), consoleExternal func(string) bool, toggleWide func()) *inspector {
+func newInspector(onClose func(), onNavigate func(kind, id string), openConsoleWindow func(*xo.Client, string, string), consoleExternal func(string) bool, toggleWide func(), onConsoleFullscreen func(*widgets.ConsolePanel)) *inspector {
 	i := &inspector{
-		onClose:           onClose,
-		onNavigate:        onNavigate,
-		openConsoleWindow: openConsoleWindow,
-		consoleExternal:   consoleExternal,
+		onClose:             onClose,
+		onNavigate:          onNavigate,
+		openConsoleWindow:   openConsoleWindow,
+		consoleExternal:     consoleExternal,
+		onConsoleFullscreen: onConsoleFullscreen,
 	}
 
 	i.name = widget.NewLabel("")
@@ -83,6 +85,7 @@ func newInspector(onClose func(), onNavigate func(kind, id string), openConsoleW
 	i.meta = widget.NewLabel("")
 	i.meta.SizeName = theme.SizeNameCaptionText
 	i.meta.Importance = widget.LowImportance
+	i.meta.Truncation = fyne.TextTruncateEllipsis
 	i.dot = canvas.NewText("●", ToneColor(xo.ToneNeutral))
 	i.dot.TextSize = 12
 
@@ -97,6 +100,7 @@ func newInspector(onClose func(), onNavigate func(kind, id string), openConsoleW
 
 	wideBtn := widget.NewButtonWithIcon("", theme.ViewFullScreenIcon(), toggleWide)
 	wideBtn.Importance = widget.LowImportance
+	hideOnMobile(wideBtn)
 	i.widenBtn = wideBtn
 
 	closeBtn := widget.NewButtonWithIcon("", theme.CancelIcon(), func() {
@@ -288,6 +292,33 @@ func (i *inspector) Shutdown() {
 	}
 }
 
+// TakeConsoleWidget detaches the live console widget from the Console tab so
+// it can be shown in the mobile fullscreen overlay.
+func (i *inspector) TakeConsoleWidget() fyne.CanvasObject {
+	if i.console == nil || i.consoleTab == nil {
+		return nil
+	}
+	content := i.console.Widget()
+	i.consoleTab.Content = container.NewStack()
+	if i.tabs != nil {
+		i.tabs.Refresh()
+	}
+	return content
+}
+
+// RestoreConsoleWidget reattaches the console widget to its tab after leaving
+// fullscreen.
+func (i *inspector) RestoreConsoleWidget() {
+	if i.console == nil || i.consoleTab == nil {
+		return
+	}
+	i.consoleTab.Content = i.console.Widget()
+	if i.tabs != nil {
+		i.tabs.Refresh()
+	}
+	i.console.Widget().Refresh()
+}
+
 // SetConsoleExternal reflects the state of the VM's external console window in
 // the open Console tab. When the window closes and the tab is still selected,
 // the tab reconnects on its own.
@@ -324,12 +355,17 @@ func (i *inspector) buildTabs() {
 			if i.openConsoleWindow != nil {
 				vm := *i.vm
 				client := i.client
-				i.console.SetOnWindow(func() {
+				configureConsoleDetach(i.console, func() {
 					i.openConsoleWindow(client, vm.ID, vm.Name)
 				})
 			}
 			if i.consoleExternal != nil && i.consoleExternal(i.vm.ID) {
 				i.console.SetExternal(true)
+			}
+			if i.onConsoleFullscreen != nil {
+				configureConsoleFullscreen(i.console, func() {
+					i.onConsoleFullscreen(i.console)
+				})
 			}
 			i.consoleTab = container.NewTabItem(tr("Console"), i.console.Widget())
 			items = append(items, i.consoleTab)
@@ -402,10 +438,14 @@ func (i *inspector) configContent() fyne.CanvasObject {
 	)
 	if i.raw != nil {
 		if operations := mapKeys(i.raw["current_operations"]); operations != "" {
-			body.Add(sectionBlock(tr("Current operations"), widget.NewLabel(operations)))
+			operation := widget.NewLabel(operations)
+			operation.Wrapping = fyne.TextWrapWord
+			body.Add(sectionBlock(tr("Current operations"), operation))
 		}
 		if operations := mapKeys(i.raw["blockedOperations"]); operations != "" {
-			body.Add(sectionBlock(tr("Blocked operations"), widget.NewLabel(operations)))
+			operation := widget.NewLabel(operations)
+			operation.Wrapping = fyne.TextWrapWord
+			body.Add(sectionBlock(tr("Blocked operations"), operation))
 		}
 	}
 	return widgets.Card(body)

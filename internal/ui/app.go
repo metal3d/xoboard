@@ -12,7 +12,6 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
-	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/theme"
@@ -126,6 +125,10 @@ type App struct {
 
 	consoleWindows map[string]*consoleWindow
 
+	consoleFullscreen bool
+	consoleOverlay    *fyne.Container
+	consolePanel      *widgets.ConsolePanel
+
 	connectDraft connectDraft
 
 	installOffered bool
@@ -194,8 +197,8 @@ func (a *App) Run(opts Options) {
 		a.cleanup()
 		a.fyneApp.Quit()
 	})
-	a.win.Resize(fyne.NewSize(1440, 900))
-	a.win.CenterOnScreen()
+	configureInitialWindow(a.win)
+	enforceMobilePortrait(a.win)
 
 	a.buildUI()
 	a.fyneApp.Settings().AddListener(func(fyne.Settings) {
@@ -251,6 +254,7 @@ func (a *App) cleanup() {
 		return
 	}
 	a.quitting = true
+	a.exitConsoleFullscreen()
 	if a.assistant != nil {
 		a.assistant.Cancel()
 	}
@@ -275,9 +279,26 @@ func (a *App) buildUI() {
 		OnRefresh:  func() { a.loadInventory(false) },
 		OnSettings: a.showSettings,
 	})
-	a.sidebar = newSidebar(a.selectView, func() { a.showConnectDialog("") }, a.showAbout, a.showInstallationDialog)
+	a.sidebar = newSidebar(
+		func(key string) {
+			a.selectView(key)
+			dismissSidebarOnMobile(a.view)
+		},
+		func() {
+			a.showConnectDialog("")
+			dismissSidebarOnMobile(a.view)
+		},
+		func() {
+			a.showAbout()
+			dismissSidebarOnMobile(a.view)
+		},
+		func() {
+			a.showInstallationDialog()
+			dismissSidebarOnMobile(a.view)
+		},
+	)
 	a.list = widgets.NewResourceList(a.openRow, func() { a.loadInventory(false) })
-	a.inspector = newInspector(a.closeInspector, a.openObjectByID, a.openConsoleWindow, a.hasConsoleWindow, a.toggleDockWide)
+	a.inspector = newInspector(a.closeInspector, a.openObjectByID, a.openConsoleWindow, a.hasConsoleWindow, a.toggleDockWide, a.toggleConsoleFullscreen)
 	a.overview = newOverview(a.navigateTo, func() { a.loadInventory(false) })
 	a.status = widgets.NewStatusBar()
 	if a.assistant == nil {
@@ -311,12 +332,7 @@ func (a *App) buildUI() {
 		}
 		a.updateTitle()
 	}
-	dockHandle := newDockResizeHandle(a)
-	a.dockBody = container.NewStack(
-		canvas.NewRectangle(currentThemeColor(theme.ColorNameBackground)),
-		container.NewBorder(nil, nil, dockHandle, nil, a.dockTabs),
-	)
-	a.dockLayer = container.New(dockOverlayLayout{width: &a.inspectorWidth}, a.dockBody)
+	a.dockBody, a.dockLayer = a.createDockLayout()
 	a.dockLayer.Hide()
 	center := container.NewStack(a.content, a.dockLayer)
 	a.main = container.NewBorder(a.topbar.Widget(), a.status.Widget(), nil, nil, center)
@@ -331,7 +347,11 @@ func (a *App) buildUI() {
 	if a.rootStack == nil {
 		a.rootStack = container.NewStack(a.view)
 	} else {
-		a.rootStack.Objects = []fyne.CanvasObject{a.view}
+		layers := []fyne.CanvasObject{a.view}
+		if a.consoleOverlay != nil {
+			layers = append(layers, a.consoleOverlay)
+		}
+		a.rootStack.Objects = layers
 		a.rootStack.Refresh()
 	}
 	a.win.SetContent(a.rootStack)
@@ -479,6 +499,7 @@ func (a *App) closeInspector() {
 // hideInspector clears the Details tab and stops its live sessions. When the
 // dock is showing the Assistant tab it stays open; otherwise it closes.
 func (a *App) hideInspector() {
+	a.exitConsoleFullscreen()
 	if a.inspector != nil {
 		a.inspector.Hide()
 	}
@@ -537,6 +558,7 @@ func (a *App) closeAssistant() {
 }
 
 func (a *App) closeDock() {
+	a.exitConsoleFullscreen()
 	if a.dockLayer != nil {
 		a.dockLayer.Hide()
 	}
@@ -1146,7 +1168,13 @@ func (a *App) connect(client *xo.Client, user xo.User, remember *bool) {
 	a.inv = nil
 	a.status.SetMessage("", xo.ToneNeutral)
 	a.overview.Reset()
-	a.saveConnectionPreferences(client.Config(), remember)
+	savedCfg := client.Config()
+	if savedCfg.Token == "" {
+		// Username/password sessions can still remember the token issued by
+		// the SDK login; the password itself is never stored.
+		savedCfg.Token = client.SessionToken()
+	}
+	a.saveConnectionPreferences(savedCfg, remember)
 	a.topbar.SetServer(serverLabel(a.server), true)
 	a.topbar.SetPool(a.poolName())
 	a.status.SetConnection(true, serverLabel(a.server))

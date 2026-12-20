@@ -68,7 +68,7 @@ func (a *App) showInstallOffer(layout install.Layout) {
 		}
 		a.installCurrentUser(layout)
 	}, a.win)
-	d.Resize(fyne.NewSize(500, 240))
+	resizeDesktopDialog(d, 500, 240)
 	d.Show()
 }
 
@@ -89,7 +89,7 @@ func (a *App) showInstallationDialog() {
 				a.confirmUninstall(layout)
 			}
 		}, a.win)
-		d.Resize(fyne.NewSize(480, 220))
+		resizeDesktopDialog(d, 480, 220)
 		d.Show()
 		return
 	}
@@ -100,7 +100,7 @@ func (a *App) showInstallationDialog() {
 			a.installCurrentUser(layout)
 		}
 	}, a.win)
-	d.Resize(fyne.NewSize(500, 240))
+	resizeDesktopDialog(d, 500, 240)
 	d.Show()
 }
 
@@ -123,7 +123,7 @@ func (a *App) confirmUninstall(layout install.Layout) {
 			})
 		}()
 	}, a.win)
-	d.Resize(fyne.NewSize(480, 210))
+	resizeDesktopDialog(d, 480, 210)
 	d.Show()
 }
 
@@ -156,6 +156,6 @@ func (a *App) showInstallMessage(title, message string) {
 	label := widget.NewLabel(message)
 	label.Wrapping = fyne.TextWrapWord
 	d := dialog.NewCustom(title, tr("Close"), container.NewVBox(label), a.win)
-	d.Resize(fyne.NewSize(480, 220))
+	resizeDesktopDialog(d, 480, 220)
 	d.Show()
 }

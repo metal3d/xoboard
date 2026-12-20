@@ -124,7 +124,7 @@ func (a *App) showAbout() {
 	info := readAboutBuildInfo()
 	content := newAboutContent(info)
 	d := dialog.NewCustom(trf("About %s", info.Name), tr("Close"), content.root, a.win)
-	d.Resize(fyne.NewSize(560, 500))
+	resizeDesktopDialog(d, 560, 500)
 	d.Show()
 }
 
@@ -181,7 +181,9 @@ func newAboutContent(info aboutBuildInfo) *aboutContent {
 		widgets.Hairline(),
 		buildLabel,
 	)
-	content.root = container.New(layout.NewCustomPaddedLayout(6, 6, 4, 4), body)
+	scroll := container.NewVScroll(container.New(layout.NewCustomPaddedLayout(6, 6, 4, 4), body))
+	scroll.SetMinSize(fyne.NewSize(0, 320))
+	content.root = scroll
 	return content
 }
 
