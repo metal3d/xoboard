@@ -57,4 +57,4 @@ require (
 
 replace fyne.io/fyne/v2 => github.com/metal3d/fyne/v2 v2.8.4-0.20261217130046-ebdd3649481e
 
-replace fyne.io/x/fyne => github.com/metal3d/fyne-x v0.0.0-20261217132529-dcd9de6379b2
+replace fyne.io/x/fyne => github.com/metal3d/fyne-x v0.0.0-20261220101942-863c9e31a1f1
