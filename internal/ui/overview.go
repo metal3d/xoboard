@@ -185,7 +185,20 @@ func (s *reflowScroll) CreateRenderer() fyne.WidgetRenderer {
 func (s *reflowScroll) Resize(size fyne.Size) {
 	s.BaseWidget.Resize(size)
 	s.root.Resize(size)
-	s.scroll.Refresh()
+	if s.scroll.Content == nil {
+		return
+	}
+
+	// The first pass laid the responsive children out at the new width. Only
+	// reflow when their measured size no longer matches the content size: the
+	// second pass used to run on every frame of an interactive resize and
+	// refreshed the whole overview tree through Scroll.Refresh.
+	want := s.scroll.Content.MinSize()
+	scrollSize := s.scroll.Size()
+	want = fyne.NewSize(max(want.Width, scrollSize.Width), max(want.Height, scrollSize.Height))
+	if s.scroll.Content.Size() != want {
+		s.scroll.Refresh()
+	}
 }
 
 func (o *overview) Widget() fyne.CanvasObject {
