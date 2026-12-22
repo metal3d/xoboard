@@ -32,13 +32,13 @@ jobs:
           cache: true
 
       - name: Vet
-        run: go vet -tags wayland ./...
+        run: go vet ./...
 
       - name: Test
-        run: go test -tags wayland -count=1 ./...
+        run: go test -count=1 ./...
 
       - name: Build
-        run: go build -tags wayland -o xoboard .
+        run: go build -o xoboard .
 
       - name: Verify update checker is linked
         run: grep -a -q 'https://github.com/metal3d/xoboard/releases.atom' xoboard

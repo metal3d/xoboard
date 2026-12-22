@@ -46,7 +46,7 @@ func main() {
 	flag.StringVar(&opts.arch, "arch", "amd64", "target architecture")
 	flag.StringVar(&opts.dist, "dist", "dist", "output directory")
 	flag.StringVar(&opts.goCmd, "go", "go", "Go command to use")
-	flag.StringVar(&opts.tags, "tags", "wayland", "comma-separated build tags")
+	flag.StringVar(&opts.tags, "tags", "", "comma-separated build tags")
 	flag.Parse()
 
 	if err := run(opts); err != nil {

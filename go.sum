@@ -2,8 +2,8 @@ fyne.io/systray v1.12.3-0.20260810170012-af4e8e793ec4 h1:149/+Wa5EsLLXfyj2pdTmvn
 fyne.io/systray v1.12.3-0.20260810170012-af4e8e793ec4/go.mod h1:RVwqP9nYMo7h5zViCBHri2FgjXF7H2cub7MAq4NSoLs=
 github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk=
 github.com/BurntSushi/toml v1.6.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
-github.com/FyshOS/fancyfs v0.0.1 h1:kgvm7VvwOMLkYTqSflplp62SlMVWQ2uAoHw9CXwXHYg=
-github.com/FyshOS/fancyfs v0.0.1/go.mod h1:S5SHVz/5R72iCXOxCqdcyTPSlg3JxNd0gaHyGBSrY8A=
+github.com/FyshOS/fancyfs v0.0.2 h1:gcReFTmp4pkL0aI0TiG16zZJPXnLMhSljkwMGyZtX4I=
+github.com/FyshOS/fancyfs v0.0.2/go.mod h1:TnLbl8wwCAwBk+TEvIvJ/Xl90vjhyA4abwzvyreVkjI=
 github.com/akavel/rsrc v0.10.2 h1:Zxm8V5eI1hW4gGaYsJQUhxpjkENuG91ki8B4zCrvEsw=
 github.com/akavel/rsrc v0.10.2/go.mod h1:uLoCtb9J+EyAqh+26kdrTgmzRBFPGOolLWKpdxkKq+c=
 github.com/anthonynsimon/bild v0.14.0 h1:IFRkmKdNdqmexXHfEU7rPlAmdUZ8BDZEGtGHDnGWync=
@@ -55,8 +55,8 @@ github.com/mattn/go-runewidth v0.0.24 h1:cpokDiIn0MGnhdHwuWnJBITySJ20QyNGnY2kR/a
 github.com/mattn/go-runewidth v0.0.24/go.mod h1:XBkDxAl56ILZc9knddidhrOlY5R/pDhgLpndooCuJAs=
 github.com/metal3d/fyne-x v0.0.0-20261220101942-863c9e31a1f1 h1:d1y1nq3vxO9feUDoTPrSw5enOqrElMiaKC2uJ12QUXA=
 github.com/metal3d/fyne-x v0.0.0-20261220101942-863c9e31a1f1/go.mod h1:tuyoe8gFDO2XGdIF60hHdAnIXodEo1UwVHWpnljFtEQ=
-github.com/metal3d/fyne/v2 v2.8.4-0.20261217130046-ebdd3649481e h1:3wQriU2Kk96G/jeiTc0K/9xfpIM2dE4QJk3qbG2vY2g=
-github.com/metal3d/fyne/v2 v2.8.4-0.20261217130046-ebdd3649481e/go.mod h1:yWoch9p8rPJnGBM/k+47OPzqKlHBtsetF9yE9QH2lw8=
+github.com/metal3d/fyne/v2 v2.8.4-0.20261222153512-b28f5c88c13f h1:vqmPZvpB4DUGYaKsqlcIsrGCZ0/8KUvASQm49o1qVz4=
+github.com/metal3d/fyne/v2 v2.8.4-0.20261222153512-b28f5c88c13f/go.mod h1:6TTfl92s8T2qXWbisUAcROlYYqkVv8/qvGN+lhAg1z4=
 github.com/mitchellh/go-vnc v0.0.0-20150629162542-723ed9867aed h1:FI2NIv6fpef6BQl2u3IZX/Cj20tfypRF4yd+uaHOMtI=
 github.com/mitchellh/go-vnc v0.0.0-20150629162542-723ed9867aed/go.mod h1:3rdaFaCv4AyBgu5ALFM0+tSuHrBh6v692nyQe3ikrq0=
 github.com/mitchellh/mapstructure v1.5.0 h1:jeMsZIYE/09sWLaz43PL7Gy6RuMjD2eJVyuac5Z2hdY=

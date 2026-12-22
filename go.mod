@@ -17,7 +17,7 @@ require (
 
 require (
 	fyne.io/systray v1.12.3-0.20260810170012-af4e8e793ec4 // indirect
-	github.com/FyshOS/fancyfs v0.0.1 // indirect
+	github.com/FyshOS/fancyfs v0.0.2 // indirect
 	github.com/akavel/rsrc v0.10.2 // indirect
 	github.com/anthonynsimon/bild v0.14.0 // indirect
 	github.com/cenkalti/backoff/v3 v3.2.2 // indirect
@@ -55,6 +55,6 @@ require (
 	metal3d.org/purego/glfw v0.0.0-20261216220003-b578df566892 // indirect
 )
 
-replace fyne.io/fyne/v2 => github.com/metal3d/fyne/v2 v2.8.4-0.20261217130046-ebdd3649481e
+replace fyne.io/fyne/v2 => github.com/metal3d/fyne/v2 v2.8.4-0.20261222153512-b28f5c88c13f
 
 replace fyne.io/x/fyne => github.com/metal3d/fyne-x v0.0.0-20261220101942-863c9e31a1f1

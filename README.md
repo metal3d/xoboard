@@ -146,15 +146,9 @@ foundation and its safety UX are solid.
 ## Build and run
 
 ```sh
-make build                 # builds with -tags wayland
+make build
 CGO_ENABLED=0 make build   # same, without a C compiler
 ./xoboard
-```
-
-On an X11-only system, build without the Wayland tag:
-
-```sh
-make build TAGS=
 ```
 
 `make release` builds the two release binaries into `dist/` without the Fyne
@@ -330,12 +324,12 @@ compiled by the normal test command:
 XOBOARD_TEST_SERVER=http://10.1.0.222 \
 XOBOARD_TEST_TOKEN_FILE=$PWD/.git/xotoken \
 XOBOARD_TEST_VM=XOA \
-go test -tags "wayland live" ./internal/xo/ -run TestLiveXO -v
+go test -tags live ./internal/xo/ -run TestLiveXO -v
 
 XOBOARD_TEST_SERVER=http://10.1.0.222 \
 XOBOARD_TEST_TOKEN_FILE=$PWD/.git/xotoken \
 XOBOARD_TEST_VM=XOA \
-go test -tags "wayland live" ./internal/ui/ -run TestLiveConsoleRender -v
+go test -tags live ./internal/ui/ -run TestLiveConsoleRender -v
 ```
 
 Opening a console is a real session on the XO side; use a test VM, not a

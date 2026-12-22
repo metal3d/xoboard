@@ -41,12 +41,12 @@ jobs:
       - name: Vet
         env:
           CGO_ENABLED: "0"
-        run: go vet -tags wayland ./...
+        run: go vet ./...
 
       - name: Test
         env:
           CGO_ENABLED: "0"
-        run: go test -tags wayland -count=1 ./...
+        run: go test -count=1 ./...
 
       - name: Build release binaries
         run: make release
