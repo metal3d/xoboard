@@ -9,8 +9,9 @@ import (
 
 // Metadata holds the fields XOboard reads from FyneApp.toml.
 type Metadata struct {
-	Details Details
-	Source  Source
+	Details    Details
+	Source     Source
+	Migrations map[string]bool
 }
 
 // Details describes the application identity.

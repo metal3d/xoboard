@@ -22,9 +22,10 @@ func init() {
 		return
 	}
 	app.SetMetadata(fyne.AppMetadata{
-		ID:      meta.Details.ID,
-		Name:    meta.Details.Name,
-		Version: meta.Details.Version,
-		Build:   meta.Details.Build,
+		ID:         meta.Details.ID,
+		Name:       meta.Details.Name,
+		Version:    meta.Details.Version,
+		Build:      meta.Details.Build,
+		Migrations: meta.Migrations,
 	})
 }

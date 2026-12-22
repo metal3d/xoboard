@@ -5,6 +5,9 @@ ID = "tech.vates.xoboard"
 Version = "0.1.2"
 Build = 3
 
+[Migrations]
+fyneDo = true
+
 [Source]
 Repo = "https://github.com/metal3d/xoboard"
 Dir = "."

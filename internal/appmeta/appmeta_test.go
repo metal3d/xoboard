@@ -1,6 +1,9 @@
 package appmeta
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 func TestParse(t *testing.T) {
 	tests := []struct {
@@ -36,6 +39,23 @@ Dir = "."
 			},
 		},
 		{
+			name: "migrations",
+			data: `[Details]
+Name = "XOboard"
+ID = "tech.vates.xoboard"
+
+[Migrations]
+fyneDo = true
+`,
+			want: Metadata{
+				Details: Details{
+					Name: "XOboard",
+					ID:   "tech.vates.xoboard",
+				},
+				Migrations: map[string]bool{"fyneDo": true},
+			},
+		},
+		{
 			name: "empty file",
 			data: ``,
 			want: Metadata{},
@@ -48,7 +68,7 @@ Dir = "."
 			if err != nil {
 				t.Fatalf("Parse() error = %v", err)
 			}
-			if got != tt.want {
+			if !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("Parse() = %+v, want %+v", got, tt.want)
 			}
 		})
