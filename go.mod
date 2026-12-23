@@ -55,6 +55,6 @@ require (
 	metal3d.org/purego/glfw v0.0.0-20261216220003-b578df566892 // indirect
 )
 
-replace fyne.io/fyne/v2 => github.com/metal3d/fyne/v2 v2.8.4-0.20261222153512-b28f5c88c13f
+replace fyne.io/fyne/v2 => github.com/metal3d/fyne/v2 v2.8.6-0.20261223083224-90df722c2208
 
-replace fyne.io/x/fyne => github.com/metal3d/fyne-x v0.0.0-20261220101942-863c9e31a1f1
+replace fyne.io/x/fyne => github.com/metal3d/fyne-x v0.0.0-20261223083145-1099f5cf864e

@@ -53,10 +53,10 @@ github.com/jsummers/gobmp v0.0.0-20230614200233-a9de23ed2e25 h1:YLvr1eE6cdCqjOe9
 github.com/jsummers/gobmp v0.0.0-20230614200233-a9de23ed2e25/go.mod h1:kLgvv7o6UM+0QSf0QjAse3wReFDsb9qbZJdfexWlrQw=
 github.com/mattn/go-runewidth v0.0.24 h1:cpokDiIn0MGnhdHwuWnJBITySJ20QyNGnY2kR/ay2DU=
 github.com/mattn/go-runewidth v0.0.24/go.mod h1:XBkDxAl56ILZc9knddidhrOlY5R/pDhgLpndooCuJAs=
-github.com/metal3d/fyne-x v0.0.0-20261220101942-863c9e31a1f1 h1:d1y1nq3vxO9feUDoTPrSw5enOqrElMiaKC2uJ12QUXA=
-github.com/metal3d/fyne-x v0.0.0-20261220101942-863c9e31a1f1/go.mod h1:tuyoe8gFDO2XGdIF60hHdAnIXodEo1UwVHWpnljFtEQ=
-github.com/metal3d/fyne/v2 v2.8.4-0.20261222153512-b28f5c88c13f h1:vqmPZvpB4DUGYaKsqlcIsrGCZ0/8KUvASQm49o1qVz4=
-github.com/metal3d/fyne/v2 v2.8.4-0.20261222153512-b28f5c88c13f/go.mod h1:6TTfl92s8T2qXWbisUAcROlYYqkVv8/qvGN+lhAg1z4=
+github.com/metal3d/fyne-x v0.0.0-20261223083145-1099f5cf864e h1:N/cpJ2Rl0YPcSJ7B0NCNdTjYMNGq/qBnEb4w31AohDw=
+github.com/metal3d/fyne-x v0.0.0-20261223083145-1099f5cf864e/go.mod h1:tuyoe8gFDO2XGdIF60hHdAnIXodEo1UwVHWpnljFtEQ=
+github.com/metal3d/fyne/v2 v2.8.6-0.20261223083224-90df722c2208 h1:T92L/KoYetiXCFEZVb7JQkXwUWfwdP+ZJS9OuJ6WFjU=
+github.com/metal3d/fyne/v2 v2.8.6-0.20261223083224-90df722c2208/go.mod h1:6TTfl92s8T2qXWbisUAcROlYYqkVv8/qvGN+lhAg1z4=
 github.com/mitchellh/go-vnc v0.0.0-20150629162542-723ed9867aed h1:FI2NIv6fpef6BQl2u3IZX/Cj20tfypRF4yd+uaHOMtI=
 github.com/mitchellh/go-vnc v0.0.0-20150629162542-723ed9867aed/go.mod h1:3rdaFaCv4AyBgu5ALFM0+tSuHrBh6v692nyQe3ikrq0=
 github.com/mitchellh/mapstructure v1.5.0 h1:jeMsZIYE/09sWLaz43PL7Gy6RuMjD2eJVyuac5Z2hdY=
